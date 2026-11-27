@@ -1,237 +1,89 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Link, Route, Routes, useNavigate, useParams } from "react-router-dom";
-import { useLiveQuery } from "dexie-react-hooks";
-import { db, starter, type Lang } from "./db";
-import { PY_BASE, run, type Out } from "./runner";
-import { Editor } from "./Editor";
-import { useAuth } from "./auth";
-import { supabase } from "./supabase";
-import { requestSync, signOutSafely } from "./sync";
+:root { --ink:#14231d; --muted:#5d6f67; --forest:#0b4a38; --leaf:#0d7a58; --mint:#e8f3ee; --paper:#f9faf8;
+  --line:#dce5e0; --amber:#c98a12; --danger:#b3261e; --lift:0 1px 2px rgba(20,35,29,.04), 0 10px 28px -14px rgba(20,35,29,.18);
+  color-scheme: light; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--paper); color:var(--ink);
+  font:16px/1.55 "Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,sans-serif; }
+h1,h2 { font-family:Georgia,"Noto Serif",serif; letter-spacing:-.01em; line-height:1.15; margin:0; }
+a { color:var(--leaf); }
+:focus-visible { outline:2px solid var(--amber); outline-offset:2px; }
 
-function Shell({ children }: { children: React.ReactNode }) {
-  const { user } = useAuth();
-  return (
-    <>
-      <header className="bar">
-        <Link to="/" className="brand"><span className="mark">Q</span><span>Qimuro <span className="brand-sub">Academy Pro</span></span></Link>
-        <Link to="/account" className={user ? "pill" : "btn-outline"}>{user ? user.email : "Sign in"}</Link>
-      </header>
-      <main>{children}</main>
-      <footer>Your work is always saved on this device first. Signed-in accounts also sync online.</footer>
-    </>
-  );
+header.bar { display:flex; align-items:center; justify-content:space-between; gap:12px; background:#fff;
+  border-bottom:1px solid var(--line); padding:12px max(20px, calc((100% - 960px) / 2)); }
+.brand { display:flex; align-items:center; gap:10px; text-decoration:none; color:var(--ink); font-weight:700; }
+.mark { display:grid; place-items:center; width:32px; height:32px; border-radius:8px; background:var(--forest);
+  color:#fff; font:700 18px Georgia,serif; }
+.brand-sub { font-weight:400; color:var(--muted); }
+.btn-outline,.pill { text-decoration:none; font-size:14px; font-weight:600; border-radius:10px; }
+.btn-outline { padding:8px 18px; border:1px solid var(--forest); color:var(--forest); }
+.btn-outline:hover { background:var(--mint); }
+.pill { padding:6px 12px; background:var(--mint); color:var(--forest); border-radius:999px; font-weight:500;
+  max-width:220px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+main { max-width:960px; margin:0 auto; padding:32px 20px 16px; }
+footer { max-width:960px; margin:0 auto; padding:20px; color:var(--muted); font-size:13px; text-align:center; }
+.muted { color:var(--muted); } .small { font-size:13px; }
+
+button { font:inherit; font-weight:600; padding:10px 18px; border-radius:10px; border:1px solid var(--forest);
+  background:var(--forest); color:#fff; cursor:pointer; transition:background .15s; }
+button:hover { background:var(--leaf); } button:disabled { opacity:.6; cursor:default; }
+button.ghost { background:transparent; color:var(--ink); border-color:var(--line); padding:6px 12px; font-weight:500; }
+button.ghost:hover { background:var(--mint); }
+button.stop { background:var(--danger); border-color:var(--danger); }
+input,select { font:inherit; padding:11px 14px; border:1px solid var(--line); border-radius:10px; background:#fff; color:var(--ink); }
+input:focus,select:focus { outline:2px solid var(--leaf); outline-offset:1px; border-color:transparent; }
+
+.hero { margin-bottom:24px; }
+.hero h1 { font-size:clamp(30px,5vw,44px); max-width:18ch; }
+.lead { margin:14px 0 0; max-width:56ch; font-size:18px; color:var(--muted); }
+.status { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:0 0 12px; padding:10px 14px; border-radius:10px; font-size:14px; }
+.status::before { content:""; width:8px; height:8px; border-radius:50%; background:currentColor; flex:none; }
+.status.ok { background:var(--mint); color:var(--forest); }
+.status.warn { background:#fbf3e2; color:#6b4a08; }
+.status.info { background:#eef2f0; color:var(--muted); }
+.status button { margin-left:auto; }
+
+.panel { background:#fff; border:1px solid var(--line); border-radius:16px; padding:20px; box-shadow:var(--lift); }
+.panel h2 { font-size:20px; margin:0 0 14px; }
+.row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+.row input { flex:1; min-width:200px; }
+h2.section { font-size:20px; margin:32px 0 12px; }
+
+.list { list-style:none; margin:0; padding:0; background:#fff; border:1px solid var(--line); border-radius:14px; overflow:hidden; }
+.list li { display:flex; align-items:center; gap:12px; padding:14px 18px; border-bottom:1px solid var(--line); }
+.list li:last-child { border-bottom:none; }
+.list li a { flex:1; font-weight:600; color:var(--ink); text-decoration:none; }
+.list li a:hover { color:var(--leaf); }
+.date { color:var(--muted); font-size:13px; }
+.chip { font-size:12px; font-weight:600; padding:3px 10px; border-radius:999px; }
+.chip.python { background:#e5eefb; color:#1f4f9c; } .chip.javascript { background:#fbf0cf; color:#7a5600; }
+.empty { margin:0; padding:28px; text-align:center; color:var(--muted); border:1px dashed var(--line); border-radius:14px; }
+
+.back { display:inline-block; margin-bottom:10px; color:var(--muted); text-decoration:none; font-size:14px; }
+.bench { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:14px; }
+.bench h1 { font-size:28px; } .bench button { margin-left:auto; min-width:96px; }
+.editor { background:#fff; border:1px solid var(--line); border-radius:14px; overflow:hidden; box-shadow:var(--lift); }
+.editor .cm-editor { height:360px; font-size:14px; } .editor .cm-focused { outline:none; }
+.output { margin:0; min-height:130px; padding:16px 18px; border-radius:14px; background:#0f1c17; color:#d9efe5;
+  font:13.5px/1.6 ui-monospace,"Cascadia Mono",Consolas,monospace; white-space:pre-wrap; }
+.output .err { color:#ff9d92; } .output .muted { color:#7f988d; }
+
+.auth { display:grid; grid-template-columns:1fr 1fr; border:1px solid var(--line); border-radius:20px; overflow:hidden; background:#fff; box-shadow:var(--lift); }
+.auth-side { display:flex; flex-direction:column; gap:16px; padding:40px 36px; background:var(--forest); color:#c3dccf; }
+.auth-side h1 { font-size:32px; color:#fff; } .auth-side p { margin:0; }
+.auth-side ul { margin:8px 0 0; padding:0; list-style:none; display:grid; gap:10px; color:#e9f5ef; }
+.auth-side li { position:relative; padding-left:22px; }
+.auth-side li::before { content:""; position:absolute; left:0; top:.8em; width:10px; height:2px; background:var(--amber); }
+.auth-form { border:none; border-radius:0; box-shadow:none; padding:40px 36px; }
+.auth-form h2 { font-size:26px; margin-bottom:18px; }
+.col { display:flex; flex-direction:column; gap:14px; }
+.field { display:flex; flex-direction:column; gap:6px; font-size:14px; font-weight:600; }
+.field input { font-size:16px; font-weight:400; } .hint { font-weight:400; color:var(--muted); font-size:13px; }
+.alert { margin:14px 0 0; padding:10px 14px; border-radius:10px; background:#fdecea; color:var(--danger); font-size:14px; }
+.switch { margin:16px 0 8px; }
+
+@media (max-width:760px) {
+  .auth { grid-template-columns:1fr; } .auth-side,.auth-form { padding:28px 24px; }
+  .list li { flex-wrap:wrap; }
 }
-
-function OfflineStatus() {
-  const [state, setState] = useState<"checking" | "ready" | "missing" | "loading">("checking");
-  const check = () =>
-    ("caches" in window ? caches.match(PY_BASE + "pyodide.js") : Promise.resolve(undefined))
-      .then((hit) => setState(hit ? "ready" : "missing"))
-      .catch(() => setState("missing"));
-  useEffect(() => { void check(); }, []);
-  if (state === "checking") return null;
-  if (state === "ready") return <p className="status ok">Python is saved on this device and works offline.</p>;
-  return (
-    <p className="status info">
-      Python is not saved for offline use yet (about 10 MB, downloaded once).{" "}
-      <button className="ghost" disabled={state === "loading"} onClick={() => {
-        setState("loading");
-        run("python", "pass", () => {}, () => void check());
-      }}>{state === "loading" ? "Downloading…" : "Download for offline use"}</button>
-    </p>
-  );
-}
-
-function Home() {
-  const { user, ready } = useAuth();
-  const uid = user?.id;
-  const projects = useLiveQuery(
-    () => db.projects.orderBy("updatedAt").reverse().filter((p) => !p.deletedAt && p.userId === uid).toArray(),
-    [uid],
-  );
-  const pending = useLiveQuery(
-    () => (uid ? db.projects.where("dirty").equals(1).and((p) => p.userId === uid).count() : 0), [uid]);
-  const navigate = useNavigate();
-  const [name, setName] = useState("");
-  const [lang, setLang] = useState<Lang>("python");
-
-  async function create(e: FormEvent) {
-    e.preventDefault();
-    const n = name.trim();
-    if (!n) return;
-    const id = crypto.randomUUID();
-    await db.projects.add({ id, name: n, language: lang, code: starter[lang], updatedAt: Date.now(), userId: uid, dirty: 1 });
-    requestSync();
-    navigate(`/p/${id}`);
-  }
-
-  return (
-    <Shell>
-      <section className="hero">
-        <h1>Build real technology, on any device.</h1>
-        <p className="lead">Write and run Python and JavaScript right here. Your work saves on your device first, so it keeps working without internet.</p>
-      </section>
-      {ready && (user
-        ? <p className="status ok">{pending ? `${pending} change${pending === 1 ? "" : "s"} waiting to sync` : "Everything is saved to your account"}</p>
-        : <p className="status warn">Projects are saved on this device only. <Link to="/account">Sign in</Link> to keep them safe online.</p>)}
-      <form onSubmit={create} className="panel">
-        <h2>Start a project</h2>
-        <div className="row">
-        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Project name" aria-label="Project name" />
-        <select value={lang} onChange={(e) => setLang(e.target.value as Lang)} aria-label="Language">
-          <option value="python">Python</option>
-          <option value="javascript">JavaScript</option>
-        </select>
-        <button>Create project</button>
-        </div>
-      </form>
-      <OfflineStatus />
-      <h2 className="section">Your projects</h2>
-      {ready && projects?.length === 0 && <p className="empty">Nothing here yet. Name your first project above and press Create project.</p>}
-      <ul className="list">
-        {projects?.map((p) => (
-          <li key={p.id}>
-            <Link to={`/p/${p.id}`}>{p.name}</Link>
-            <span className={`chip ${p.language}`}>{p.language === "python" ? "Python" : "JavaScript"}</span>
-            <span className="date">{new Date(p.updatedAt).toLocaleDateString()}</span>
-            <button className="ghost" onClick={() => {
-              if (!confirm(`Delete "${p.name}"?`)) return;
-              if (uid) db.projects.update(p.id, { deletedAt: Date.now(), updatedAt: Date.now(), dirty: 1 }).then(requestSync);
-              else db.projects.delete(p.id);
-            }}>Delete</button>
-          </li>
-        ))}
-      </ul>
-    </Shell>
-  );
-}
-
-function Account() {
-  const { user } = useAuth();
-  const navigate = useNavigate();
-  const [mode, setMode] = useState<"in" | "up">("in");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [msg, setMsg] = useState("");
-  const [busy, setBusy] = useState(false);
-
-  async function submit(e: FormEvent) {
-    e.preventDefault();
-    setBusy(true); setMsg("");
-    try {
-      const res = mode === "in"
-        ? await supabase.auth.signInWithPassword({ email, password })
-        : await supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin } });
-      if (res.error) return setMsg(res.error.message);
-      if (mode === "up" && !res.data.session) return setMsg("Check your email and click the confirmation link, then sign in here.");
-      navigate("/");
-    } catch {
-      setMsg("Could not reach the server. Check your internet connection.");
-    } finally { setBusy(false); }
-  }
-
-  if (user) return (
-    <Shell>
-      <h1>Account</h1>
-      <p>Signed in as <b>{user.email}</b>.</p>
-      <p className="muted">Signing out removes your projects from this device. They stay safe in your account and return when you sign in again.</p>
-      <button onClick={() => signOutSafely().then(() => navigate("/"))}>Sign out</button>
-    </Shell>
-  );
-
-  return (
-    <Shell>
-      <div className="auth">
-        <aside className="auth-side">
-          <h1>Your projects, on every device.</h1>
-          <p>Sign in to keep your work safe online. Everything you build still works offline and syncs when you reconnect.</p>
-          <ul>
-            <li>Write and run Python and JavaScript</li>
-            <li>Keep working without internet after your first visit</li>
-            <li>Continue on your phone what you started on a laptop</li>
-          </ul>
-        </aside>
-        <div className="auth-form panel">
-          <h2>{mode === "in" ? "Welcome back" : "Create your account"}</h2>
-          <form onSubmit={submit} className="col">
-            <label className="field"><span>Email</span>
-              <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
-            </label>
-            <label className="field"><span>Password</span>
-              <input type="password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === "in" ? "current-password" : "new-password"} />
-              {mode === "up" && <span className="hint">At least 8 characters</span>}
-            </label>
-            <button disabled={busy}>{busy ? "Please wait…" : mode === "in" ? "Sign in" : "Create account"}</button>
-          </form>
-          {msg && <p role="alert" className="alert">{msg}</p>}
-          <p className="switch">
-            {mode === "in" ? "New here? " : "Already have an account? "}
-            <a href="#" onClick={(e) => { e.preventDefault(); setMode(mode === "in" ? "up" : "in"); setMsg(""); }}>
-              {mode === "in" ? "Create an account" : "Sign in"}
-            </a>
-          </p>
-          <p className="muted small">Projects you made on this device while signed out will be added to your account.</p>
-        </div>
-      </div>
-    </Shell>
-  );
-}
-
-function Workspace() {
-  const { id = "" } = useParams();
-  const { user, ready } = useAuth();
-  const project = useLiveQuery(async () => (await db.projects.get(id)) ?? null, [id]);
-  const [output, setOutput] = useState<Out[]>([]);
-  const [running, setRunning] = useState(false);
-  const code = useRef<string | null>(null);
-  const stopRef = useRef<(() => void) | null>(null);
-  const timer = useRef<number>(0);
-
-  if (project === undefined || !ready) return <Shell><p className="muted">Loading…</p></Shell>;
-  if (project === null || project.deletedAt || project.userId !== user?.id)
-    return <Shell><h1>Project not found</h1><Link to="/">Back to projects</Link></Shell>;
-
-  function onChange(v: string) {
-    code.current = v;
-    window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => db.projects.update(id, { code: v, updatedAt: Date.now(), dirty: 1 }).then(requestSync), 400);
-  }
-
-  function runCode() {
-    if (!project) return;
-    setOutput([]);
-    setRunning(true);
-    stopRef.current = run(project.language, code.current ?? project.code,
-      (o) => setOutput((cur) => [...cur, o]), () => setRunning(false));
-  }
-
-  return (
-    <Shell>
-      <Link to="/" className="back">All projects</Link>
-      <div className="bench">
-        <h1>{project.name}</h1>
-        <span className={`chip ${project.language}`}>{project.language === "python" ? "Python" : "JavaScript"}</span>
-        {running
-          ? <button className="stop" onClick={() => stopRef.current?.()}>Stop</button>
-          : <button onClick={runCode}>Run</button>}
-      </div>
-      <Editor key={project.id} value={project.code} language={project.language} onChange={onChange} />
-      <h2 className="section">Output</h2>
-      <pre className="output" aria-live="polite">
-        {output.length === 0 ? <span className="muted">{running ? "Running…" : "Output appears here."}</span>
-          : output.map((o, i) => <div key={i} className={o.kind}>{o.text}</div>)}
-      </pre>
-    </Shell>
-  );
-}
-
-export default function App() {
-  return (
-    <Routes>
-      <Route path="/" element={<Home />} />
-      <Route path="/p/:id" element={<Workspace />} />
-      <Route path="/account" element={<Account />} />
-      <Route path="*" element={<Shell><h1>Page not found</h1><Link to="/">Back to projects</Link></Shell>} />
-    </Routes>
-  );
-}
+@media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
