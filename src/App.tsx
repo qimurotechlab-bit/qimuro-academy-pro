@@ -13,8 +13,8 @@ function Shell({ children }: { children: React.ReactNode }) {
   return (
     <>
       <header className="bar">
-        <Link to="/"><b>QIMURO</b> Academy Pro</Link>
-        <Link to="/account" className="muted">{user ? user.email : "Sign in"}</Link>
+        <Link to="/" className="brand"><span className="mark">Q</span><span>Qimuro <span className="brand-sub">Academy Pro</span></span></Link>
+        <Link to="/account" className={user ? "pill" : "btn-outline"}>{user ? user.email : "Sign in"}</Link>
       </header>
       <main>{children}</main>
       <footer>Your work is always saved on this device first. Signed-in accounts also sync online.</footer>
@@ -30,9 +30,9 @@ function OfflineStatus() {
       .catch(() => setState("missing"));
   useEffect(() => { void check(); }, []);
   if (state === "checking") return null;
-  if (state === "ready") return <p className="muted">Python is saved on this device and works offline.</p>;
+  if (state === "ready") return <p className="status ok">Python is saved on this device and works offline.</p>;
   return (
-    <p className="muted">
+    <p className="status info">
       Python is not saved for offline use yet (about 10 MB, downloaded once).{" "}
       <button className="ghost" disabled={state === "loading"} onClick={() => {
         setState("loading");
@@ -67,25 +67,33 @@ function Home() {
 
   return (
     <Shell>
-      <h1>My projects</h1>
+      <section className="hero">
+        <h1>Build real technology, on any device.</h1>
+        <p className="lead">Write and run Python and JavaScript right here. Your work saves on your device first, so it keeps working without internet.</p>
+      </section>
       {ready && (user
-        ? <p className="muted">{pending ? `${pending} change${pending === 1 ? "" : "s"} waiting to sync.` : "All changes saved to your account."}</p>
-        : <p className="muted">You are not signed in, so projects exist only on this device. <Link to="/account">Sign in or create an account</Link> to save them online.</p>)}
-      <OfflineStatus />
-      <form onSubmit={create} className="row">
+        ? <p className="status ok">{pending ? `${pending} change${pending === 1 ? "" : "s"} waiting to sync` : "Everything is saved to your account"}</p>
+        : <p className="status warn">Projects are saved on this device only. <Link to="/account">Sign in</Link> to keep them safe online.</p>)}
+      <form onSubmit={create} className="panel">
+        <h2>Start a project</h2>
+        <div className="row">
         <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Project name" aria-label="Project name" />
         <select value={lang} onChange={(e) => setLang(e.target.value as Lang)} aria-label="Language">
           <option value="python">Python</option>
           <option value="javascript">JavaScript</option>
         </select>
-        <button>Create</button>
+        <button>Create project</button>
+        </div>
       </form>
-      {ready && projects?.length === 0 && <p className="muted">No projects yet. Create your first one above.</p>}
+      <OfflineStatus />
+      <h2 className="section">Your projects</h2>
+      {ready && projects?.length === 0 && <p className="empty">Nothing here yet. Name your first project above and press Create project.</p>}
       <ul className="list">
         {projects?.map((p) => (
           <li key={p.id}>
             <Link to={`/p/${p.id}`}>{p.name}</Link>
-            <span className="muted">{p.language} · {new Date(p.updatedAt).toLocaleString()}</span>
+            <span className={`chip ${p.language}`}>{p.language === "python" ? "Python" : "JavaScript"}</span>
+            <span className="date">{new Date(p.updatedAt).toLocaleDateString()}</span>
             <button className="ghost" onClick={() => {
               if (!confirm(`Delete "${p.name}"?`)) return;
               if (uid) db.projects.update(p.id, { deletedAt: Date.now(), updatedAt: Date.now(), dirty: 1 }).then(requestSync);
@@ -133,20 +141,38 @@ function Account() {
 
   return (
     <Shell>
-      <h1>{mode === "in" ? "Sign in" : "Create account"}</h1>
-      <form onSubmit={submit} className="col">
-        <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email" aria-label="Email" autoComplete="email" />
-        <input type="password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password (at least 8 characters)" aria-label="Password" autoComplete={mode === "in" ? "current-password" : "new-password"} />
-        <button disabled={busy}>{busy ? "Please wait…" : mode === "in" ? "Sign in" : "Create account"}</button>
-      </form>
-      {msg && <p role="alert">{msg}</p>}
-      <p className="muted">
-        {mode === "in" ? "New here? " : "Already have an account? "}
-        <a href="#" onClick={(e) => { e.preventDefault(); setMode(mode === "in" ? "up" : "in"); setMsg(""); }}>
-          {mode === "in" ? "Create an account" : "Sign in"}
-        </a>
-      </p>
-      <p className="muted">Any projects you made on this device while signed out will be added to your account.</p>
+      <div className="auth">
+        <aside className="auth-side">
+          <h1>Your projects, on every device.</h1>
+          <p>Sign in to keep your work safe online. Everything you build still works offline and syncs when you reconnect.</p>
+          <ul>
+            <li>Write and run Python and JavaScript</li>
+            <li>Keep working without internet after your first visit</li>
+            <li>Continue on your phone what you started on a laptop</li>
+          </ul>
+        </aside>
+        <div className="auth-form panel">
+          <h2>{mode === "in" ? "Welcome back" : "Create your account"}</h2>
+          <form onSubmit={submit} className="col">
+            <label className="field"><span>Email</span>
+              <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
+            </label>
+            <label className="field"><span>Password</span>
+              <input type="password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === "in" ? "current-password" : "new-password"} />
+              {mode === "up" && <span className="hint">At least 8 characters</span>}
+            </label>
+            <button disabled={busy}>{busy ? "Please wait…" : mode === "in" ? "Sign in" : "Create account"}</button>
+          </form>
+          {msg && <p role="alert" className="alert">{msg}</p>}
+          <p className="switch">
+            {mode === "in" ? "New here? " : "Already have an account? "}
+            <a href="#" onClick={(e) => { e.preventDefault(); setMode(mode === "in" ? "up" : "in"); setMsg(""); }}>
+              {mode === "in" ? "Create an account" : "Sign in"}
+            </a>
+          </p>
+          <p className="muted small">Projects you made on this device while signed out will be added to your account.</p>
+        </div>
+      </div>
     </Shell>
   );
 }
@@ -181,14 +207,16 @@ function Workspace() {
 
   return (
     <Shell>
-      <div className="row">
+      <Link to="/" className="back">All projects</Link>
+      <div className="bench">
         <h1>{project.name}</h1>
-        <span className="muted">{project.language}</span>
+        <span className={`chip ${project.language}`}>{project.language === "python" ? "Python" : "JavaScript"}</span>
         {running
-          ? <button onClick={() => stopRef.current?.()}>Stop</button>
+          ? <button className="stop" onClick={() => stopRef.current?.()}>Stop</button>
           : <button onClick={runCode}>Run</button>}
       </div>
       <Editor key={project.id} value={project.code} language={project.language} onChange={onChange} />
+      <h2 className="section">Output</h2>
       <pre className="output" aria-live="polite">
         {output.length === 0 ? <span className="muted">{running ? "Running…" : "Output appears here."}</span>
           : output.map((o, i) => <div key={i} className={o.kind}>{o.text}</div>)}
