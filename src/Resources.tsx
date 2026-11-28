@@ -16,7 +16,7 @@ export function Resources() {
   const refresh = useCallback(async () => {
     if (!supported) return;
     const s = new Set<string>();
-    for (const r of resources) if (await caches.match(r.file)) s.add(r.id);
+    for (const r of resources) if (await caches.match(r.file, { ignoreVary: true })) s.add(r.id);
     setSaved(s);
   }, [supported]);
   useEffect(() => { void refresh(); }, [refresh]);
@@ -29,14 +29,16 @@ export function Resources() {
   }
   async function remove(r: Resource) {
     setMsg("");
-    await (await caches.open(CACHE)).delete(r.file);
+    await (await caches.open(CACHE)).delete(r.file, { ignoreVary: true });
     await refresh();
   }
   async function view(r: Resource) {
     if (open === r.id) { setOpen(null); return; }
     setOpen(r.id); setText("Loading…");
     try {
-      const res = await fetch(r.file);
+      // Read a saved copy straight from the device first, so viewing never depends on the network.
+      const saved = supported ? await caches.match(r.file, { ignoreVary: true }) : undefined;
+      const res = saved ?? (await fetch(r.file));
       setText(res.ok ? await res.text() : "Could not load this resource.");
     } catch { setText("This resource is not saved on this device, and you are offline."); }
   }

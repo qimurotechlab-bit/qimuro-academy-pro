@@ -31,7 +31,7 @@ self.addEventListener("fetch", (e) => {
 
   // Resources: use a copy the learner chose to save, otherwise the network. Never saved automatically.
   if (same && url.pathname.startsWith("/resources/")) {
-    e.respondWith(caches.match(req).then((hit) => hit || fetch(req)));
+    e.respondWith(caches.match(req, { ignoreVary: true }).then((hit) => hit || fetch(req)));
     return;
   }
   // Page loads: network first, fall back to the cached app shell when offline.
