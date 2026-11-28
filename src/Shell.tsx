@@ -11,7 +11,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <Link to="/account" className={user ? "pill" : "btn-outline"}>{user ? user.email : "Sign in"}</Link>
       </header>
       <main>{children}</main>
-      <footer>Your work is always saved on this device first. Signed-in accounts also sync online.</footer>
+      <footer>Your work is always saved on this device first. Signed-in accounts also sync online. <Link to="/privacy">Privacy notice</Link></footer>
     </>
   );
 }

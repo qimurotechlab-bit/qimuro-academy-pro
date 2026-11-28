@@ -8,7 +8,9 @@ import { Shell } from "./Shell";
 import { Learn, LessonPage } from "./Learn";
 import { useAuth } from "./auth";
 import { supabase } from "./supabase";
-import { requestSync, signOutSafely } from "./sync";
+import { deleteAccount, requestSync, signOutSafely } from "./sync";
+import { Privacy } from "./Privacy";
+import { NOTICE_VERSION } from "./legal";
 
 function OfflineStatus() {
   const [state, setState] = useState<"checking" | "ready" | "missing" | "loading">("checking");
@@ -140,6 +142,10 @@ function Account() {
   const [msg, setMsg] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
+  const [adult, setAdult] = useState<"yes" | "no" | "">("");
+  const [guardianName, setGuardianName] = useState("");
+  const [guardianEmail, setGuardianEmail] = useState("");
+  const [agreed, setAgreed] = useState(false);
 
   const switchTo = (m: "in" | "up" | "forgot") => { setMode(m); setMsg(""); setNote(""); };
   const offline = "Could not reach the server. Check your internet connection.";
@@ -153,9 +159,18 @@ function Account() {
         if (error) return setMsg(error.message);
         return setNote("If an account exists for that email, a reset link is on its way. Check your inbox and spam folder.");
       }
+      const minor = adult === "no";
+      if (mode === "up" && minor && guardianEmail.trim().toLowerCase() === email.trim().toLowerCase())
+        return setMsg("Please enter your parent or guardian's email address, not your own.");
       const res = mode === "in"
         ? await supabase.auth.signInWithPassword({ email, password })
-        : await supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin } });
+        : await supabase.auth.signUp({
+          email, password,
+          options: {
+            emailRedirectTo: window.location.origin,
+            data: { is_minor: minor, guardian_name: minor ? guardianName.trim() : "", guardian_email: minor ? guardianEmail.trim() : "", notice_version: NOTICE_VERSION },
+          },
+        });
       if (res.error) {
         if (res.error.message.toLowerCase().includes("not confirmed")) return setSent(email);
         return setMsg(res.error.message);
@@ -178,6 +193,13 @@ function Account() {
     } finally { setBusy(false); }
   }
 
+  async function removeAccount() {
+    const typed = window.prompt("This permanently deletes your account, projects and lesson progress. It cannot be undone. Type DELETE to confirm.");
+    if (typed !== "DELETE") return;
+    try { await deleteAccount(); navigate("/"); }
+    catch { window.alert("Could not delete your account. Check your internet connection and try again."); }
+  }
+
   if (user) return (
     <Shell>
       <div className="panel account">
@@ -185,6 +207,10 @@ function Account() {
         <p>Signed in as <b>{user.email}</b>.</p>
         <p className="muted">Signing out removes your projects and lesson progress from this device. They stay safe in your account and return when you sign in again.</p>
         <button onClick={() => signOutSafely().then(() => navigate("/"))}>Sign out</button>
+        <hr className="rule" />
+        <h3>Delete my account</h3>
+        <p className="muted small">This permanently deletes your account, projects and lesson progress. It cannot be undone.</p>
+        <button className="stop" onClick={removeAccount}>Delete my account</button>
       </div>
     </Shell>
   );
@@ -227,6 +253,33 @@ function Account() {
                   <PasswordField id="password" value={password} onChange={setPassword}
                     autoComplete={mode === "in" ? "current-password" : "new-password"}
                     hint={mode === "up" ? "At least 8 characters. Use the eye to check what you typed." : undefined} />
+                )}
+                {mode === "up" && (
+                  <>
+                    <fieldset className="field choice">
+                      <legend>Are you 18 or older?</legend>
+                      <label className="radio"><input type="radio" name="adult" required checked={adult === "yes"} onChange={() => setAdult("yes")} /> Yes</label>
+                      <label className="radio"><input type="radio" name="adult" checked={adult === "no"} onChange={() => setAdult("no")} /> No, I am under 18</label>
+                    </fieldset>
+                    {adult === "no" && (
+                      <div className="guardian">
+                        <p className="muted small">Learners under 18 need a parent or guardian's agreement. Please enter their details.</p>
+                        <div className="field">
+                          <label htmlFor="g-name">Parent or guardian's full name</label>
+                          <input id="g-name" required value={guardianName} onChange={(e) => setGuardianName(e.target.value)} autoComplete="off" />
+                        </div>
+                        <div className="field">
+                          <label htmlFor="g-email">Parent or guardian's email</label>
+                          <input id="g-email" type="email" required value={guardianEmail} onChange={(e) => setGuardianEmail(e.target.value)} autoComplete="off" />
+                        </div>
+                        <label className="radio">
+                          <input type="checkbox" required checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
+                          <span>My parent or guardian has read the <a href="/privacy" target="_blank" rel="noopener">privacy notice</a> and agrees to me using Qimuro Academy Pro.</span>
+                        </label>
+                      </div>
+                    )}
+                    <p className="muted small">By creating an account you accept our <a href="/privacy" target="_blank" rel="noopener">privacy notice</a>.</p>
+                  </>
                 )}
                 <button disabled={busy}>{busy ? "Please wait…" : mode === "in" ? "Sign in" : mode === "up" ? "Create account" : "Send reset link"}</button>
               </form>
@@ -354,6 +407,7 @@ export default function App() {
       <Route path="/p/:id" element={<Workspace />} />
       <Route path="/account" element={<Account />} />
       <Route path="/reset" element={<Reset />} />
+      <Route path="/privacy" element={<Privacy />} />
       <Route path="/learn" element={<Learn />} />
       <Route path="/learn/:id" element={<LessonPage />} />
       <Route path="*" element={<Shell><h1>Page not found</h1><Link to="/">Back to projects</Link></Shell>} />

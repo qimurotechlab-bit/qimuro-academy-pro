@@ -1,0 +1,44 @@
+import { Shell } from "./Shell";
+import { CONTACT_EMAIL, NOTICE_DATE, NOTICE_VERSION } from "./legal";
+
+export function Privacy() {
+  return (
+    <Shell>
+      <article className="prose">
+        <h1>Privacy notice</h1>
+        <p className="muted">Qimuro Tech Lab, version {NOTICE_VERSION}, last updated {NOTICE_DATE}.</p>
+        <p>This explains in plain language what Qimuro Academy Pro does with your information. "We" means Qimuro Tech Lab.</p>
+
+        <h2>What we collect</h2>
+        <ul>
+          <li>Your email address and password. Your password is stored in scrambled form, so we cannot read it.</li>
+          <li>The projects you write, and your lesson code and progress.</li>
+          <li>Whether you are under 18. If you are, the name and email address of your parent or guardian.</li>
+          <li>Technical data. Your device keeps your work in its own browser storage so the app works offline. Our hosting providers also keep ordinary technical logs, such as your IP address, when you visit.</li>
+        </ul>
+        <p>We do not show ads, sell your information or use it for marketing. We do not run analytics tools at the moment. If that changes, we will update this notice.</p>
+
+        <h2>Why we use it</h2>
+        <p>To create and protect your account, save your work, sync it between your devices and show your lesson progress. For learners under 18, to involve a parent or guardian.</p>
+
+        <h2>Where it is stored</h2>
+        <p>Your account and synced work are stored with Supabase, in a data centre in Europe. The site is hosted by Vercel. The Python runtime is downloaded from the jsDelivr network, which can see your IP address when it does. This means your information is processed outside Kenya.</p>
+
+        <h2>How long we keep it</h2>
+        <p>Until you delete your account. You can do that at any time from the Account page. It permanently removes your account, projects, lesson progress and, if you are under 18, your guardian's details. Copies in our providers' backups may remain for a short time. Work saved only on your device stays there until you clear your browser data.</p>
+
+        <h2>Your rights</h2>
+        <p>Under Kenya's Data Protection Act, 2019, you can ask to see your information, correct it or have it deleted, and you can object to how it is used. You can also complain to the Office of the Data Protection Commissioner. To use any of these rights, write to us at the address below.</p>
+
+        <h2>Children and young people</h2>
+        <p>If you are under 18, we ask for your parent or guardian's name and email address and for their agreement before you start. We keep those details only for this purpose. We may email your parent or guardian to confirm. Parents and guardians can write to us to see or delete their child's account.</p>
+
+        <h2>Contact</h2>
+        <p>Questions or requests about your information: <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></p>
+
+        <h2>Changes</h2>
+        <p>If we change this notice in a way that matters, we will tell you in the app and update the date and version above.</p>
+      </article>
+    </Shell>
+  );
+}

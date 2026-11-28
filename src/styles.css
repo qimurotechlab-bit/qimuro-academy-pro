@@ -119,3 +119,16 @@ details.hint p { margin:8px 0 0; color:var(--muted); }
 .actions { display:flex; gap:10px; flex-wrap:wrap; margin:12px 0; }
 button.big { padding:10px 18px; font-weight:600; }
 @media (max-width:900px) { .lesson { grid-template-columns:1fr; } .nav { margin-left:12px; gap:14px; } }
+
+fieldset.choice { border:none; padding:0; margin:0; display:flex; flex-direction:column; gap:8px; }
+fieldset.choice legend { font-weight:600; font-size:14px; padding:0; margin-bottom:6px; }
+.radio { display:flex; gap:8px; align-items:flex-start; font-size:15px; font-weight:400; }
+.radio input { margin-top:5px; }
+.guardian { display:grid; gap:14px; padding:14px; border:1px solid var(--line); border-radius:12px; background:var(--paper); }
+.rule { border:none; border-top:1px solid var(--line); margin:22px 0; }
+.account h3 { font-family:Georgia,"Noto Serif",serif; font-size:17px; margin:0 0 6px; }
+.prose { max-width:720px; }
+.prose h1 { font-size:34px; margin-bottom:8px; }
+.prose h2 { font-size:21px; margin:30px 0 8px; }
+.prose p, .prose li { color:var(--ink); }
+.prose ul { padding-left:22px; display:grid; gap:6px; }

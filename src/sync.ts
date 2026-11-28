@@ -103,3 +103,12 @@ export async function signOutSafely() {
   if (uid) { await db.projects.where("userId").equals(uid).delete(); await db.progress.clear(); }
   await supabase.auth.signOut();
 }
+
+// Permanently deletes the account on the server (projects, progress and profile go with it), then clears this device.
+export async function deleteAccount() {
+  const { error } = await supabase.rpc("delete_my_account");
+  if (error) throw error;
+  await db.projects.clear();
+  await db.progress.clear();
+  await supabase.auth.signOut({ scope: "local" });
+}
