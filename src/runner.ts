@@ -47,3 +47,48 @@ export function run(lang: Lang, code: string, onOut: (o: Out) => void, onDone: (
   worker.postMessage(code);
   return () => { stop(); onDone(); };
 }
+
+export const PASS_MARK = "__QIMURO_PASS__";
+
+// Runs the learner's code, then the lesson's test. The test sees `ns` (the learner's
+// variables and functions), `output` (what the code printed) and check(condition, message).
+export const buildHarness = (code: string, test: string) => `
+import io, sys, json, traceback, contextlib
+__code = json.loads(${JSON.stringify(JSON.stringify(code))})
+__test = json.loads(${JSON.stringify(JSON.stringify(test))})
+ns = {}
+buf = io.StringIO()
+ok = True
+try:
+    with contextlib.redirect_stdout(buf):
+        exec(compile(__code, "your code", "exec"), ns)
+except BaseException as e:
+    ok = False
+    sys.stdout.write(buf.getvalue())
+    if isinstance(e, SyntaxError):
+        line = e.lineno
+    else:
+        line = next((f.lineno for f in reversed(traceback.extract_tb(e.__traceback__)) if f.filename == "your code"), None)
+    print("Your code stopped with an error" + (f" on line {line}" if line else "") + ":", file=sys.stderr)
+    print(f"{type(e).__name__}: {e}", file=sys.stderr)
+if ok:
+    output = buf.getvalue()
+    sys.stdout.write(output)
+    failures = []
+    def check(cond, msg):
+        if not cond:
+            failures.append(msg)
+    try:
+        exec(compile(__test, "check", "exec"), {"ns": ns, "output": output, "check": check})
+    except Exception as e:
+        failures.append(f"Your code raised {type(e).__name__}: {e}")
+    if failures:
+        print("Not quite yet:")
+        for f in failures:
+            print("- " + f)
+    else:
+        print("${PASS_MARK}")
+`;
+
+export const checkPython = (code: string, test: string, onOut: (o: Out) => void, onDone: () => void) =>
+  run("python", buildHarness(code, test), onOut, onDone);

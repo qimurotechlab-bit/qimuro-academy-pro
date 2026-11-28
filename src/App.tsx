@@ -4,23 +4,11 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { db, starter, type Lang } from "./db";
 import { PY_BASE, run, type Out } from "./runner";
 import { Editor } from "./Editor";
+import { Shell } from "./Shell";
+import { Learn, LessonPage } from "./Learn";
 import { useAuth } from "./auth";
 import { supabase } from "./supabase";
 import { requestSync, signOutSafely } from "./sync";
-
-function Shell({ children }: { children: React.ReactNode }) {
-  const { user } = useAuth();
-  return (
-    <>
-      <header className="bar">
-        <Link to="/" className="brand"><span className="mark">Q</span><span>Qimuro <span className="brand-sub">Academy Pro</span></span></Link>
-        <Link to="/account" className={user ? "pill" : "btn-outline"}>{user ? user.email : "Sign in"}</Link>
-      </header>
-      <main>{children}</main>
-      <footer>Your work is always saved on this device first. Signed-in accounts also sync online.</footer>
-    </>
-  );
-}
 
 function OfflineStatus() {
   const [state, setState] = useState<"checking" | "ready" | "missing" | "loading">("checking");
@@ -70,6 +58,7 @@ function Home() {
       <section className="hero">
         <h1>Build real technology, on any device.</h1>
         <p className="lead">Write and run Python and JavaScript right here. Your work saves on your device first, so it keeps working without internet.</p>
+        <Link to="/learn" className="cta">Start learning Python</Link>
       </section>
       {ready && (user
         ? <p className="status ok">{pending ? `${pending} change${pending === 1 ? "" : "s"} waiting to sync` : "Everything is saved to your account"}</p>
@@ -291,6 +280,8 @@ export default function App() {
       <Route path="/" element={<Home />} />
       <Route path="/p/:id" element={<Workspace />} />
       <Route path="/account" element={<Account />} />
+      <Route path="/learn" element={<Learn />} />
+      <Route path="/learn/:id" element={<LessonPage />} />
       <Route path="*" element={<Shell><h1>Page not found</h1><Link to="/">Back to projects</Link></Shell>} />
     </Routes>
   );

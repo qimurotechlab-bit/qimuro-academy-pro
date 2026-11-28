@@ -7,12 +7,16 @@ export type Project = { id: string; name: string; language: Lang; code: string; 
   dirty?: 0 | 1;        // 1 = has changes not yet saved to the account
 };
 
+export type Progress = { lessonId: string; code: string; passed: boolean; updatedAt: number };
+
 class AcademyDB extends Dexie {
   projects!: Table<Project, string>;
+  progress!: Table<Progress, string>;
   constructor() {
     super("qimuro-academy-pro");
     this.version(1).stores({ projects: "id, updatedAt" });
     this.version(2).stores({ projects: "id, updatedAt, userId, dirty" });
+    this.version(3).stores({ progress: "lessonId" });
   }
 }
 export const db = new AcademyDB();
