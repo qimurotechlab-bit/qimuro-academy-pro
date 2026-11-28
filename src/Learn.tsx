@@ -4,6 +4,8 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { Shell } from "./Shell";
 import { Editor } from "./Editor";
 import { db } from "./db";
+import { useAuth } from "./auth";
+import { requestSync } from "./sync";
 import { lessons, type Lesson } from "./lessons";
 import { checkPython, run, PASS_MARK, type Out } from "./runner";
 
@@ -32,7 +34,7 @@ export function Learn() {
           <span className="lbody"><b>Automation: scripts, files and APIs</b><span className="muted">Coming soon</span></span>
         </li>
       </ol>
-      <p className="muted small">Lesson progress is saved on this device.</p>
+      <p className="muted small">Lesson progress is saved on this device, and in your account when you are signed in.</p>
     </Shell>
   );
 }
@@ -45,6 +47,7 @@ export function LessonPage() {
 }
 
 function LessonView({ lesson, next, index }: { lesson: Lesson; next?: Lesson; index: number }) {
+  const { user } = useAuth();
   const [start, setStart] = useState<string | null>(null);
   const [passed, setPassed] = useState(false);
   const [result, setResult] = useState<"pass" | "fail" | null>(null);
@@ -57,7 +60,8 @@ function LessonView({ lesson, next, index }: { lesson: Lesson; next?: Lesson; in
 
   async function save(patch: { code?: string; passed?: boolean }) {
     const cur = await db.progress.get(lesson.id);
-    await db.progress.put({ lessonId: lesson.id, code: cur?.code ?? lesson.starter, passed: cur?.passed ?? false, ...patch, updatedAt: Date.now() });
+    await db.progress.put({ lessonId: lesson.id, code: cur?.code ?? lesson.starter, passed: cur?.passed ?? false, ...patch, userId: user?.id, dirty: 1, updatedAt: Date.now() });
+    requestSync();
   }
 
   useEffect(() => {

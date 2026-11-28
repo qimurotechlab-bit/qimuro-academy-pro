@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { useNavigate } from "react-router-dom";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
 import { adoptLocalProjects, requestSync, setSyncUser } from "./sync";
@@ -9,10 +10,14 @@ export const useAuth = () => useContext(Ctx);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [ready, setReady] = useState(false);
+  const navigate = useNavigate();
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => { setUser(data.session?.user ?? null); setReady(true); });
-    const { data } = supabase.auth.onAuthStateChange((_e, s) => setUser(s?.user ?? null));
+    const { data } = supabase.auth.onAuthStateChange((event, s) => {
+      setUser(s?.user ?? null);
+      if (event === "PASSWORD_RECOVERY") navigate("/reset");
+    });
     return () => data.subscription.unsubscribe();
   }, []);
 

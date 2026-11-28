@@ -7,7 +7,7 @@ export type Project = { id: string; name: string; language: Lang; code: string; 
   dirty?: 0 | 1;        // 1 = has changes not yet saved to the account
 };
 
-export type Progress = { lessonId: string; code: string; passed: boolean; updatedAt: number };
+export type Progress = { lessonId: string; code: string; passed: boolean; updatedAt: number; userId?: string; dirty?: 0 | 1 };
 
 class AcademyDB extends Dexie {
   projects!: Table<Project, string>;
@@ -17,6 +17,7 @@ class AcademyDB extends Dexie {
     this.version(1).stores({ projects: "id, updatedAt" });
     this.version(2).stores({ projects: "id, updatedAt, userId, dirty" });
     this.version(3).stores({ progress: "lessonId" });
+    this.version(4).stores({ progress: "lessonId, userId, dirty" });
   }
 }
 export const db = new AcademyDB();

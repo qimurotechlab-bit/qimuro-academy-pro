@@ -113,22 +113,46 @@ function EyeIcon({ off }: { off: boolean }) {
   );
 }
 
+function PasswordField({ id, label = "Password", value, onChange, autoComplete, hint }:
+  { id: string; label?: string; value: string; onChange: (v: string) => void; autoComplete: string; hint?: string }) {
+  const [show, setShow] = useState(false);
+  return (
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      <div className="pw">
+        <input id={id} type={show ? "text" : "password"} required minLength={8} value={value} onChange={(e) => onChange(e.target.value)} autoComplete={autoComplete} />
+        <button type="button" className="eye" onClick={() => setShow(!show)} aria-label={show ? "Hide password" : "Show password"} aria-pressed={show}>
+          <EyeIcon off={show} />
+        </button>
+      </div>
+      {hint && <span className="hint">{hint}</span>}
+    </div>
+  );
+}
+
 function Account() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const [mode, setMode] = useState<"in" | "up">("in");
+  const [mode, setMode] = useState<"in" | "up" | "forgot">("in");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [showPw, setShowPw] = useState(false);
   const [sent, setSent] = useState<string | null>(null); // email we are waiting to be confirmed
   const [msg, setMsg] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
 
+  const switchTo = (m: "in" | "up" | "forgot") => { setMode(m); setMsg(""); setNote(""); };
+  const offline = "Could not reach the server. Check your internet connection.";
+
   async function submit(e: FormEvent) {
     e.preventDefault();
     setBusy(true); setMsg(""); setNote("");
     try {
+      if (mode === "forgot") {
+        const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/reset` });
+        if (error) return setMsg(error.message);
+        return setNote("If an account exists for that email, a reset link is on its way. Check your inbox and spam folder.");
+      }
       const res = mode === "in"
         ? await supabase.auth.signInWithPassword({ email, password })
         : await supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin } });
@@ -139,7 +163,7 @@ function Account() {
       if (mode === "up" && !res.data.session) return setSent(email);
       navigate("/");
     } catch {
-      setMsg("Could not reach the server. Check your internet connection.");
+      setMsg(offline);
     } finally { setBusy(false); }
   }
 
@@ -150,7 +174,7 @@ function Account() {
       const { error } = await supabase.auth.resend({ type: "signup", email: sent, options: { emailRedirectTo: window.location.origin } });
       if (error) setMsg(error.message); else setNote("Sent again. It can take a minute to arrive.");
     } catch {
-      setMsg("Could not reach the server. Check your internet connection.");
+      setMsg(offline);
     } finally { setBusy(false); }
   }
 
@@ -159,7 +183,7 @@ function Account() {
       <div className="panel account">
         <h2>Your account</h2>
         <p>Signed in as <b>{user.email}</b>.</p>
-        <p className="muted">Signing out removes your projects from this device. They stay safe in your account and return when you sign in again.</p>
+        <p className="muted">Signing out removes your projects and lesson progress from this device. They stay safe in your account and return when you sign in again.</p>
         <button onClick={() => signOutSafely().then(() => navigate("/"))}>Sign out</button>
       </div>
     </Shell>
@@ -192,35 +216,84 @@ function Account() {
             </>
           ) : (
             <>
-              <h2>{mode === "in" ? "Welcome back" : "Create your account"}</h2>
+              <h2>{mode === "in" ? "Welcome back" : mode === "up" ? "Create your account" : "Reset your password"}</h2>
+              {mode === "forgot" && <p className="muted">Enter your email and we will send you a link to choose a new password.</p>}
               <form onSubmit={submit} className="col">
                 <div className="field">
                   <label htmlFor="email">Email</label>
                   <input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
                 </div>
-                <div className="field">
-                  <label htmlFor="password">Password</label>
-                  <div className="pw">
-                    <input id="password" type={showPw ? "text" : "password"} required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === "in" ? "current-password" : "new-password"} />
-                    <button type="button" className="eye" onClick={() => setShowPw(!showPw)} aria-label={showPw ? "Hide password" : "Show password"} aria-pressed={showPw}>
-                      <EyeIcon off={showPw} />
-                    </button>
-                  </div>
-                  {mode === "up" && <span className="hint">At least 8 characters. Use the eye to check what you typed.</span>}
-                </div>
-                <button disabled={busy}>{busy ? "Please wait…" : mode === "in" ? "Sign in" : "Create account"}</button>
+                {mode !== "forgot" && (
+                  <PasswordField id="password" value={password} onChange={setPassword}
+                    autoComplete={mode === "in" ? "current-password" : "new-password"}
+                    hint={mode === "up" ? "At least 8 characters. Use the eye to check what you typed." : undefined} />
+                )}
+                <button disabled={busy}>{busy ? "Please wait…" : mode === "in" ? "Sign in" : mode === "up" ? "Create account" : "Send reset link"}</button>
               </form>
+              {note && <p role="status" className="note">{note}</p>}
               {msg && <p role="alert" className="alert">{msg}</p>}
               <p className="switch">
-                {mode === "in" ? "New here? " : "Already have an account? "}
-                <a href="#" onClick={(e) => { e.preventDefault(); setMode(mode === "in" ? "up" : "in"); setMsg(""); }}>
-                  {mode === "in" ? "Create an account" : "Sign in"}
-                </a>
+                {mode === "in" && <>New here? <a href="#" onClick={(e) => { e.preventDefault(); switchTo("up"); }}>Create an account</a></>}
+                {mode === "up" && <>Already have an account? <a href="#" onClick={(e) => { e.preventDefault(); switchTo("in"); }}>Sign in</a></>}
+                {mode === "forgot" && <>Remembered it? <a href="#" onClick={(e) => { e.preventDefault(); switchTo("in"); }}>Back to sign in</a></>}
               </p>
-              <p className="muted small">Projects you made on this device while signed out will be added to your account.</p>
+              {mode === "in" && <p className="switch"><a href="#" onClick={(e) => { e.preventDefault(); switchTo("forgot"); }}>Forgot your password?</a></p>}
+              {mode !== "forgot" && <p className="muted small">Projects you made on this device while signed out will be added to your account.</p>}
             </>
           )}
         </div>
+      </div>
+    </Shell>
+  );
+}
+
+function Reset() {
+  const { user, ready } = useAuth();
+  const navigate = useNavigate();
+  const [password, setPassword] = useState("");
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true); setMsg("");
+    try {
+      const { error } = await supabase.auth.updateUser({ password });
+      if (error) return setMsg(error.message);
+      setDone(true);
+    } catch {
+      setMsg("Could not reach the server. Check your internet connection.");
+    } finally { setBusy(false); }
+  }
+
+  if (!ready) return <Shell><p className="muted">Loading…</p></Shell>;
+  return (
+    <Shell>
+      <div className="panel account">
+        {done ? (
+          <>
+            <h2>Password updated</h2>
+            <p>You are signed in with your new password.</p>
+            <button onClick={() => navigate("/")}>Go to my projects</button>
+          </>
+        ) : user ? (
+          <>
+            <h2>Choose a new password</h2>
+            <form onSubmit={submit} className="col">
+              <PasswordField id="new-password" label="New password" value={password} onChange={setPassword}
+                autoComplete="new-password" hint="At least 8 characters. Use the eye to check what you typed." />
+              <button disabled={busy}>{busy ? "Please wait…" : "Update password"}</button>
+            </form>
+            {msg && <p role="alert" className="alert">{msg}</p>}
+          </>
+        ) : (
+          <>
+            <h2>This link has expired</h2>
+            <p>Reset links work once and only for a short time.</p>
+            <Link to="/account">Request a new link</Link>
+          </>
+        )}
       </div>
     </Shell>
   );
@@ -280,6 +353,7 @@ export default function App() {
       <Route path="/" element={<Home />} />
       <Route path="/p/:id" element={<Workspace />} />
       <Route path="/account" element={<Account />} />
+      <Route path="/reset" element={<Reset />} />
       <Route path="/learn" element={<Learn />} />
       <Route path="/learn/:id" element={<LessonPage />} />
       <Route path="*" element={<Shell><h1>Page not found</h1><Link to="/">Back to projects</Link></Shell>} />

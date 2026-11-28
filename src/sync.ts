@@ -21,7 +21,35 @@ const fromRow = (r: any, uid: string): Project => ({
 
 // Work created while signed out becomes part of the account on sign-in.
 export const adoptLocalProjects = (uid: string) =>
-  db.projects.filter((p) => !p.userId).modify({ userId: uid, dirty: 1 });
+  Promise.all([
+    db.projects.filter((p) => !p.userId).modify({ userId: uid, dirty: 1 }),
+    db.progress.filter((p) => !p.userId).modify({ userId: uid, dirty: 1 }),
+  ]);
+
+// Lesson progress: newest code wins, but a completed lesson is never un-completed.
+async function syncProgress(uid: string) {
+  const { data, error } = await supabase.from("lesson_progress").select("*");
+  if (error) throw error;
+  for (const r of data ?? []) {
+    const l = await db.progress.get(r.lesson_id);
+    const at = Date.parse(r.updated_at);
+    if (!l) { await db.progress.add({ lessonId: r.lesson_id, code: r.code, passed: r.passed, updatedAt: at, userId: uid, dirty: 0 }); continue; }
+    const passed = l.passed || r.passed;
+    if (at > l.updatedAt) await db.progress.put({ ...l, code: r.code, passed, updatedAt: at, userId: uid, dirty: passed !== r.passed ? 1 : 0 });
+    else if (passed !== l.passed) await db.progress.update(l.lessonId, { passed, dirty: 1 });
+  }
+  const dirty = await db.progress.where("dirty").equals(1).and((p) => p.userId === uid).toArray();
+  if (dirty.length) {
+    const { error: e2 } = await supabase.from("lesson_progress").upsert(
+      dirty.map((p) => ({ user_id: uid, lesson_id: p.lessonId, code: p.code, passed: p.passed, updated_at: iso(p.updatedAt) })),
+      { onConflict: "user_id,lesson_id" },
+    );
+    if (e2) throw e2;
+    for (const p of dirty) {
+      await db.progress.where("lessonId").equals(p.lessonId).and((x) => x.updatedAt === p.updatedAt).modify({ dirty: 0 });
+    }
+  }
+}
 
 export async function syncNow() {
   const uid = userId;
@@ -51,6 +79,7 @@ export async function syncNow() {
         if (p.deletedAt) await unchanged.delete(); else await unchanged.modify({ dirty: 0 });
       }
     }
+    try { await syncProgress(uid); } catch (err) { console.warn("Progress sync failed, will retry:", err); }
   } catch (err) {
     console.warn("Sync failed, will retry:", err);
   } finally {
@@ -66,8 +95,11 @@ export const requestSync = () => {
 export async function signOutSafely() {
   await syncNow();
   const uid = userId;
-  const pending = uid ? await db.projects.where("dirty").equals(1).and((p) => p.userId === uid).count() : 0;
+  const pending = uid
+    ? (await db.projects.where("dirty").equals(1).and((p) => p.userId === uid).count())
+      + (await db.progress.where("dirty").equals(1).and((p) => p.userId === uid).count())
+    : 0;
   if (pending && !confirm("Some of your work has not synced yet and will be lost on this device if you sign out. Sign out anyway?")) return;
-  if (uid) await db.projects.where("userId").equals(uid).delete();
+  if (uid) { await db.projects.where("userId").equals(uid).delete(); await db.progress.clear(); }
   await supabase.auth.signOut();
 }
