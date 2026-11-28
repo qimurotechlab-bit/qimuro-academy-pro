@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Shell } from "./Shell";
-import { resources, type Resource } from "./resources";
+import { resources, type Resource } from "./resourceList";
 
 const CACHE = "academy-resources";
 const size = (b: number) => (b < 1024 ? "Under 1 KB" : `${(b / 1024).toFixed(1)} KB`);
