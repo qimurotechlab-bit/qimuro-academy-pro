@@ -1,12 +1,22 @@
-export type ModuleId = "foundations" | "automation";
+export type PathwayId = "software-engineering" | "ai-engineering" | "cloud-infrastructure" | "systems-architecture";
 
-export const modules: { id: ModuleId; title: string; blurb: string }[] = [
-  { id: "foundations", title: "Python foundations", blurb: "Variables, functions, decisions and loops: the building blocks of every program." },
-  { id: "automation", title: "Automation with Python", blurb: "Clean, summarize and report on data the way real automations do." },
+export const pathways: { id: PathwayId; title: string; blurb: string }[] = [
+  { id: "software-engineering", title: "Software Engineering", blurb: "Build applications, backend services and production-ready software." },
+  { id: "ai-engineering", title: "AI Engineering", blurb: "Build, experiment with and deploy practical AI systems." },
+  { id: "cloud-infrastructure", title: "Cloud & Infrastructure", blurb: "Understand deployment, infrastructure and system operations." },
+  { id: "systems-architecture", title: "Systems Architecture", blurb: "Design reliable, portable and distributed technology systems." },
+];
+
+export type ModuleId = "foundations" | "javascript" | "automation";
+
+export const modules: { id: ModuleId; pathway: PathwayId; title: string; blurb: string }[] = [
+  { id: "foundations", pathway: "software-engineering", title: "Python foundations", blurb: "Variables, functions, decisions and loops: the building blocks of every program." },
+  { id: "javascript", pathway: "software-engineering", title: "JavaScript foundations", blurb: "The same building blocks in the language of the web." },
+  { id: "automation", pathway: "ai-engineering", title: "Automation with Python", blurb: "Clean, summarize and report on data the way real automations do." },
 ];
 
 export type Lesson = {
-  id: string; module: ModuleId; title: string; summary: string;
+  id: string; module: ModuleId; language?: "python" | "javascript" /* defaults to python */; title: string; summary: string;
   body: string[]; example: string; task: string; hint: string;
   starter: string; test: string; // test is Python; it sees `ns` (your code's variables), `output` (what it printed) and check(cond, message)
 };
@@ -204,5 +214,92 @@ if callable(f):
     check(isinstance(got, str) and got.strip() == want, "For the sample data the report should be exactly:\\n" + want)
     empty = f("product,quantity,price")
     check(isinstance(empty, str) and empty.strip() == "TOTAL: 0.00", "With no rows the report should be just: TOTAL: 0.00")`,
+  },
+  {
+    id: "js-hello", module: "javascript", language: "javascript", title: "Hello, JavaScript", summary: "Variables and console.log: store a value and show it.",
+    body: [
+      "A program is a list of instructions the computer follows from top to bottom.",
+      "A variable is a name that holds a value. const makes one that never changes, and let makes one you can change later. Text goes inside quotes.",
+      "console.log() shows something on the screen. A template literal, written with backticks like `Hello ${name}`, lets you put a variable inside text.",
+    ],
+    example: 'const name = "Amina";\nconsole.log("Hello,", name);\nconsole.log(`Welcome to ${name}\'s workspace`);',
+    task: "Create a constant called city that holds the name of your city. Then print exactly: Hello from <your city>!",
+    hint: 'Try const city = "Nairobi"; and then console.log(`Hello from ${city}!`); Spelling and the exclamation mark must match.',
+    starter: '// 1. Store your city in a constant called city\nconst city = "";\n\n// 2. Print: Hello from <your city>!\n',
+    test: `const ok = typeof city === "string" && city.trim() !== "";
+check(ok, 'Create a constant called city that holds text, like const city = "Nairobi";');
+if (ok) {
+  check(output.trim() === "Hello from " + city + "!", "Print exactly: Hello from " + city + "!");
+}`,
+  },
+  {
+    id: "js-numbers", module: "javascript", language: "javascript", title: "Numbers and calculations", summary: "Let JavaScript do the arithmetic for you.",
+    body: [
+      "JavaScript calculates with + (add), - (subtract), * (multiply) and / (divide). % gives the remainder, so 7 % 2 is 1.",
+      "Store the result of a calculation in a new constant and use it later. Math.round() rounds to the nearest whole number.",
+    ],
+    example: "const price = 120;\nconst quantity = 3;\nconst total = price * quantity;\nconsole.log(total);           // 360\nconsole.log(7 / 2);           // 3.5\nconsole.log(7 % 2);           // 1\nconsole.log(Math.round(2.6)); // 3",
+    task: "A shop sells items at price each and a customer buys quantity items. Create a constant total that equals price * quantity, then print exactly: Total: followed by the total, for example Total: 1000.",
+    hint: "After calculating total, use console.log(`Total: ${total}`);",
+    starter: "const price = 250;\nconst quantity = 4;\n\n// Calculate the total cost, then print it like:  Total: 1000\n",
+    test: `const has = typeof total === "number";
+check(has && total === price * quantity, "Create a constant called total that equals price * quantity.");
+if (has) {
+  check(output.trim() === "Total: " + total, "Print exactly: Total: " + total);
+}`,
+  },
+  {
+    id: "js-functions", module: "javascript", language: "javascript", title: "Reusable steps: functions", summary: "Package steps into a function you can use again.",
+    body: [
+      "A function is a named set of steps you can reuse. The keyword function starts one, the lines in curly braces are its body, and return sends a result back.",
+      "Anything you put in the brackets after the name is an input the function receives.",
+      "To round to 2 decimal places, multiply by 100, use Math.round, then divide by 100.",
+    ],
+    example: "function double(n) {\n  return n * 2;\n}\n\nconsole.log(double(21)); // 42",
+    task: "Write a function kesToUsd(kes) that converts Kenyan shillings to US dollars using this example rate: 130 shillings = 1 dollar. Round the answer to 2 decimal places.",
+    hint: "Divide kes by 130, then use Math.round(value * 100) / 100. Use return, not console.log.",
+    starter: "function kesToUsd(kes) {\n  // your code here\n}\n",
+    test: `check(typeof kesToUsd === "function", "Define a function called kesToUsd.");
+if (typeof kesToUsd === "function") {
+  [[1300, 10], [650, 5], [0, 0], [100, 0.77]].forEach(function (c) {
+    check(kesToUsd(c[0]) === c[1], "kesToUsd(" + c[0] + ") should return " + c[1]);
+  });
+}`,
+  },
+  {
+    id: "js-decisions", module: "javascript", language: "javascript", title: "Making decisions", summary: "Use if, else if and else so a program can choose.",
+    body: [
+      "if lets your program choose what to do. Conditions use > , < , >= , <= , === (equal) and !== (not equal).",
+      "else if adds more choices, and else catches everything left over. JavaScript checks them in order and runs the first one that is true.",
+      "Curly braces group the steps that belong to each choice.",
+    ],
+    example: 'const temperature = 31;\nif (temperature > 30) {\n  console.log("Hot");\n} else if (temperature > 20) {\n  console.log("Warm");\n} else {\n  console.log("Cool");\n}',
+    task: 'Write a function grade(score) that returns "A" for 80 or more, "B" for 60 to 79, and "C" for anything below 60.',
+    hint: "Check the highest case first: if (score >= 80), then else if (score >= 60), then else. Use return in each.",
+    starter: "function grade(score) {\n  // your code here\n}\n",
+    test: `check(typeof grade === "function", "Define a function called grade.");
+if (typeof grade === "function") {
+  [[95, "A"], [80, "A"], [79, "B"], [60, "B"], [59, "C"], [0, "C"]].forEach(function (c) {
+    check(grade(c[0]) === c[1], 'grade(' + c[0] + ') should return "' + c[1] + '"');
+  });
+}`,
+  },
+  {
+    id: "js-loops", module: "javascript", language: "javascript", title: "Repeating work: loops", summary: "Let the computer repeat steps for you.",
+    body: [
+      "An array holds many values, written in square brackets: [4, 8, 15]. numbers.length tells you how many items there are.",
+      "A for...of loop repeats its steps once for each item in an array.",
+      "Loops are how programs do repetitive work for you, which is the heart of automation.",
+    ],
+    example: "let total = 0;\nfor (const n of [4, 8, 15]) {\n  total = total + n;\n}\nconsole.log(total); // 27",
+    task: "Write a function average(numbers) that returns the average of an array of numbers. Use a loop to add them up, then divide by how many there are. If the array is empty, return 0.",
+    hint: "Handle the empty array first. Then start let total = 0, loop with for (const n of numbers), and return total / numbers.length.",
+    starter: "function average(numbers) {\n  // your code here\n}\n",
+    test: `check(typeof average === "function", "Define a function called average.");
+if (typeof average === "function") {
+  [[[2, 4, 6], 4], [[10], 10], [[1, 2], 1.5], [[], 0]].forEach(function (c) {
+    check(average(c[0]) === c[1], "average(" + JSON.stringify(c[0]) + ") should return " + c[1]);
+  });
+}`,
   },
 ];

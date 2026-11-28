@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Link, Route, Routes, useNavigate, useParams } from "react-router-dom";
+import { Link, Navigate, Route, Routes, useNavigate, useParams } from "react-router-dom";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db, starter, type Lang } from "./db";
 import { PY_BASE, run, type Out } from "./runner";
 import { Editor } from "./Editor";
 import { Shell } from "./Shell";
-import { Learn, LessonPage } from "./Learn";
+import { LessonPage, PathwayCards, PathwayPage, Pathways } from "./Learn";
+import { lessons } from "./lessons";
 import { useAuth } from "./auth";
 import { supabase } from "./supabase";
 import { deleteAccount, requestSync, signOutSafely } from "./sync";
@@ -33,15 +34,52 @@ function OfflineStatus() {
   );
 }
 
-function Home() {
+function Dashboard() {
   const { user, ready } = useAuth();
   const uid = user?.id;
   const projects = useLiveQuery(
-    () => db.projects.orderBy("updatedAt").reverse().filter((p) => !p.deletedAt && p.userId === uid).toArray(),
-    [uid],
-  );
+    () => db.projects.orderBy("updatedAt").reverse().filter((p) => !p.deletedAt && p.userId === uid).limit(3).toArray(), [uid]);
   const pending = useLiveQuery(
     () => (uid ? db.projects.where("dirty").equals(1).and((p) => p.userId === uid).count() : 0), [uid]);
+  const progress = useLiveQuery(() => db.progress.toArray(), []);
+  const done = new Set((progress ?? []).filter((p) => p.passed).map((p) => p.lessonId));
+  const next = lessons.find((l) => !done.has(l.id));
+
+  return (
+    <Shell>
+      <section className="hero">
+        <h1>Build real technology, on any device.</h1>
+        <p className="lead">Learn, build and run code right here. Your work saves on your device first, so it keeps working without internet.</p>
+        {next
+          ? <Link to={`/learn/${next.id}`} className="cta">{done.size ? "Continue learning" : "Start learning"}</Link>
+          : <Link to="/pathways" className="cta">Explore pathways</Link>}
+      </section>
+      {ready && (user
+        ? <p className="status ok">{pending ? `${pending} change${pending === 1 ? "" : "s"} waiting to sync` : "Everything is saved to your account"}</p>
+        : <p className="status warn">Your work is saved on this device only. <Link to="/account">Sign in</Link> to keep it safe online.</p>)}
+      <h2 className="section">Engineering pathways</h2>
+      <PathwayCards />
+      <h2 className="section">Recent projects</h2>
+      {ready && projects?.length === 0 && <p className="empty">No projects yet. <Link to="/projects">Start your first project.</Link></p>}
+      <ul className="list">
+        {projects?.map((p) => (
+          <li key={p.id}>
+            <Link to={`/p/${p.id}`}>{p.name}</Link>
+            <span className={`chip ${p.language}`}>{p.language === "python" ? "Python" : "JavaScript"}</span>
+            <span className="date">{new Date(p.updatedAt).toLocaleDateString()}</span>
+          </li>
+        ))}
+      </ul>
+      {!!projects?.length && <p><Link to="/projects">All projects</Link></p>}
+    </Shell>
+  );
+}
+
+function Projects() {
+  const { user, ready } = useAuth();
+  const uid = user?.id;
+  const projects = useLiveQuery(
+    () => db.projects.orderBy("updatedAt").reverse().filter((p) => !p.deletedAt && p.userId === uid).toArray(), [uid]);
   const navigate = useNavigate();
   const [name, setName] = useState("");
   const [lang, setLang] = useState<Lang>("python");
@@ -58,23 +96,16 @@ function Home() {
 
   return (
     <Shell>
-      <section className="hero">
-        <h1>Build real technology, on any device.</h1>
-        <p className="lead">Write and run Python and JavaScript right here. Your work saves on your device first, so it keeps working without internet.</p>
-        <Link to="/learn" className="cta">Start learning Python</Link>
-      </section>
-      {ready && (user
-        ? <p className="status ok">{pending ? `${pending} change${pending === 1 ? "" : "s"} waiting to sync` : "Everything is saved to your account"}</p>
-        : <p className="status warn">Projects are saved on this device only. <Link to="/account">Sign in</Link> to keep them safe online.</p>)}
+      <h1 className="page-title">My projects</h1>
       <form onSubmit={create} className="panel">
         <h2>Start a project</h2>
         <div className="row">
-        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Project name" aria-label="Project name" />
-        <select value={lang} onChange={(e) => setLang(e.target.value as Lang)} aria-label="Language">
-          <option value="python">Python</option>
-          <option value="javascript">JavaScript</option>
-        </select>
-        <button>Create project</button>
+          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Project name" aria-label="Project name" />
+          <select value={lang} onChange={(e) => setLang(e.target.value as Lang)} aria-label="Language">
+            <option value="python">Python</option>
+            <option value="javascript">JavaScript</option>
+          </select>
+          <button>Create project</button>
         </div>
       </form>
       <OfflineStatus />
@@ -383,7 +414,7 @@ function Workspace() {
 
   return (
     <Shell>
-      <Link to="/" className="back">All projects</Link>
+      <Link to="/projects" className="back">All projects</Link>
       <div className="bench">
         <h1>{project.name}</h1>
         <span className={`chip ${project.language}`}>{project.language === "python" ? "Python" : "JavaScript"}</span>
@@ -404,13 +435,16 @@ function Workspace() {
 export default function App() {
   return (
     <Routes>
-      <Route path="/" element={<Home />} />
+      <Route path="/" element={<Dashboard />} />
+      <Route path="/projects" element={<Projects />} />
       <Route path="/p/:id" element={<Workspace />} />
       <Route path="/account" element={<Account />} />
       <Route path="/reset" element={<Reset />} />
       <Route path="/privacy" element={<Privacy />} />
       <Route path="/admin" element={<Admin />} />
-      <Route path="/learn" element={<Learn />} />
+      <Route path="/learn" element={<Navigate to="/pathways" replace />} />
+      <Route path="/pathways" element={<Pathways />} />
+      <Route path="/pathways/:id" element={<PathwayPage />} />
       <Route path="/learn/:id" element={<LessonPage />} />
       <Route path="*" element={<Shell><h1>Page not found</h1><Link to="/">Back to projects</Link></Shell>} />
     </Routes>

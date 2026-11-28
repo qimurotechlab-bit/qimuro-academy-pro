@@ -31,8 +31,8 @@ onmessage = async (e) => {
   postMessage({ kind: "done" });
 };`;
 
-export function run(lang: Lang, code: string, onOut: (o: Out) => void, onDone: () => void) {
-  const url = URL.createObjectURL(new Blob([lang === "python" ? pyWorker : jsWorker], { type: "text/javascript" }));
+function spawn(source: string, payload: unknown, lang: Lang, onOut: (o: Out) => void, onDone: () => void) {
+  const url = URL.createObjectURL(new Blob([source], { type: "text/javascript" }));
   const worker = new Worker(url);
   const stop = () => { worker.terminate(); URL.revokeObjectURL(url); };
   worker.onmessage = (e) => {
@@ -44,7 +44,7 @@ export function run(lang: Lang, code: string, onOut: (o: Out) => void, onDone: (
       : e.message });
     stop(); onDone();
   };
-  worker.postMessage(code);
+  worker.postMessage(payload);
   return () => { stop(); onDone(); };
 }
 
@@ -92,3 +92,37 @@ if ok:
 
 export const checkPython = (code: string, test: string, onOut: (o: Out) => void, onDone: () => void) =>
   run("python", buildHarness(code, test), onOut, onDone);
+
+export const run = (lang: Lang, code: string, onOut: (o: Out) => void, onDone: () => void) =>
+  spawn(lang === "python" ? pyWorker : jsWorker, code, lang, onOut, onDone);
+
+// JavaScript lessons: the learner's code and the lesson test run in one scope, so the test can read
+// the learner's constants and functions directly. The test sees check(condition, message) and `output`.
+export const jsCheckWorker = `
+const fmt = (v) => typeof v === "object" ? JSON.stringify(v) : String(v);
+onmessage = async (e) => {
+  const { code, test } = e.data;
+  const lines = [];
+  const failures = [];
+  console.log = (...a) => { const t = a.map(fmt).join(" "); lines.push(t); postMessage({ kind: "out", text: t }); };
+  console.error = (...a) => postMessage({ kind: "err", text: a.map(fmt).join(" ") });
+  self.__lines = lines;
+  self.__check = (cond, msg) => { if (!cond) failures.push(msg); };
+  const src = "(async () => {\\n" + code + "\\n;\\n(function (check, output) {\\n" + test + "\\n})(self.__check, self.__lines.join(String.fromCharCode(10)));\\n})()";
+  try { await (0, eval)(src); }
+  catch (x) {
+    postMessage({ kind: "err", text: "Your code stopped with an error: " + (x && x.name ? x.name + ": " : "") + String((x && x.message) || x) });
+    postMessage({ kind: "done" });
+    return;
+  }
+  if (failures.length) {
+    postMessage({ kind: "out", text: "Not quite yet:" });
+    failures.forEach((f) => postMessage({ kind: "out", text: "- " + f }));
+  } else {
+    postMessage({ kind: "out", text: "${PASS_MARK}" });
+  }
+  postMessage({ kind: "done" });
+};`;
+
+export const checkJavaScript = (code: string, test: string, onOut: (o: Out) => void, onDone: () => void) =>
+  spawn(jsCheckWorker, { code, test }, "javascript", onOut, onDone);
