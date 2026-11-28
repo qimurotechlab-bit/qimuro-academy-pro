@@ -6,7 +6,7 @@ import { Editor } from "./Editor";
 import { db } from "./db";
 import { useAuth } from "./auth";
 import { requestSync } from "./sync";
-import { lessons, type Lesson } from "./lessons";
+import { lessons, modules, type Lesson } from "./lessons";
 import { checkPython, run, PASS_MARK, type Out } from "./runner";
 
 export function Learn() {
@@ -15,24 +15,34 @@ export function Learn() {
   return (
     <Shell>
       <section className="hero">
-        <h1>Python foundations</h1>
-        <p className="lead">{lessons.length} short lessons. Read a little, write a little, and the platform checks your answer. It all runs on your device.</p>
+        <h1>Learn to build with code</h1>
+        <p className="lead">Short lessons. Read a little, write a little, and the platform checks your answer. It all runs on your device.</p>
       </section>
-      <p className="status ok">{done.size} of {lessons.length} lessons complete</p>
+      {modules.map((m) => {
+        const list = lessons.filter((l) => l.module === m.id);
+        const count = list.filter((l) => done.has(l.id)).length;
+        return (
+          <section key={m.id}>
+            <h2 className="section">{m.title}</h2>
+            <p className="muted modblurb">{m.blurb}</p>
+            <p className="status ok">{count} of {list.length} lessons complete</p>
+            <ol className="lessons">
+              {list.map((l, i) => (
+                <li key={l.id}>
+                  <Link to={`/learn/${l.id}`}>
+                    <span className="num">{i + 1}</span>
+                    <span className="lbody"><b>{l.title}</b><span className="muted">{l.summary}</span></span>
+                    <span className={done.has(l.id) ? "chip done" : "chip todo"}>{done.has(l.id) ? "Complete" : "Start"}</span>
+                  </Link>
+                </li>
+              ))}
+            </ol>
+          </section>
+        );
+      })}
+      <h2 className="section">Coming next</h2>
       <ol className="lessons">
-        {lessons.map((l, i) => (
-          <li key={l.id}>
-            <Link to={`/learn/${l.id}`}>
-              <span className="num">{i + 1}</span>
-              <span className="lbody"><b>{l.title}</b><span className="muted">{l.summary}</span></span>
-              <span className={done.has(l.id) ? "chip done" : "chip todo"}>{done.has(l.id) ? "Complete" : "Start"}</span>
-            </Link>
-          </li>
-        ))}
-        <li className="soon">
-          <span className="num">{lessons.length + 1}</span>
-          <span className="lbody"><b>Automation: scripts, files and APIs</b><span className="muted">Coming soon</span></span>
-        </li>
+        <li className="soon"><span className="num">+</span><span className="lbody"><b>AI as a service</b><span className="muted">Use AI models in your programs. Coming soon.</span></span></li>
       </ol>
       <p className="muted small">Lesson progress is saved on this device, and in your account when you are signed in.</p>
     </Shell>
@@ -48,6 +58,7 @@ export function LessonPage() {
 
 function LessonView({ lesson, next, index }: { lesson: Lesson; next?: Lesson; index: number }) {
   const { user } = useAuth();
+  const inModule = lessons.filter((l) => l.module === lesson.module);
   const [start, setStart] = useState<string | null>(null);
   const [passed, setPassed] = useState(false);
   const [result, setResult] = useState<"pass" | "fail" | null>(null);
@@ -102,7 +113,7 @@ function LessonView({ lesson, next, index }: { lesson: Lesson; next?: Lesson; in
       <Link to="/learn" className="back">All lessons</Link>
       <div className="bench">
         <h1>{lesson.title}</h1>
-        <span className="chip todo">Lesson {index + 1} of {lessons.length}</span>
+        <span className="chip todo">Lesson {inModule.indexOf(lesson) + 1} of {inModule.length}</span>
         {passed && <span className="chip done">Complete</span>}
       </div>
       <div className="lesson">
@@ -123,7 +134,7 @@ function LessonView({ lesson, next, index }: { lesson: Lesson; next?: Lesson; in
           </div>
           {result === "pass" && (
             <p className="status ok" role="status">
-              Correct. {next ? <>Ready for the next one? <Link to={`/learn/${next.id}`}>{next.title}</Link></> : "You have finished Python foundations."}
+              Correct. {next ? <>Ready for the next one? <Link to={`/learn/${next.id}`}>{next.title}</Link></> : "You have finished every lesson so far."}
             </p>
           )}
           <pre className="output" aria-live="polite">

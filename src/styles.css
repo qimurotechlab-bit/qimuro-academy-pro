@@ -132,3 +132,5 @@ fieldset.choice legend { font-weight:600; font-size:14px; padding:0; margin-bott
 .prose h2 { font-size:21px; margin:30px 0 8px; }
 .prose p, .prose li { color:var(--ink); }
 .prose ul { padding-left:22px; display:grid; gap:6px; }
+
+.modblurb { margin:-6px 0 12px; }

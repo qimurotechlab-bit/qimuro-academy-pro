@@ -1,12 +1,19 @@
+export type ModuleId = "foundations" | "automation";
+
+export const modules: { id: ModuleId; title: string; blurb: string }[] = [
+  { id: "foundations", title: "Python foundations", blurb: "Variables, functions, decisions and loops: the building blocks of every program." },
+  { id: "automation", title: "Automation with Python", blurb: "Clean, summarize and report on data the way real automations do." },
+];
+
 export type Lesson = {
-  id: string; title: string; summary: string;
+  id: string; module: ModuleId; title: string; summary: string;
   body: string[]; example: string; task: string; hint: string;
   starter: string; test: string; // test is Python; it sees `ns` (your code's variables), `output` (what it printed) and check(cond, message)
 };
 
 export const lessons: Lesson[] = [
   {
-    id: "hello-python", title: "Hello, Python", summary: "Variables and print: store a value and show it.",
+    id: "hello-python", module: "foundations", title: "Hello, Python", summary: "Variables and print: store a value and show it.",
     body: [
       "A program is a list of instructions the computer follows from top to bottom.",
       "A variable is a name that holds a value. Text goes inside quotes.",
@@ -22,7 +29,7 @@ if isinstance(city, str) and city.strip() != "":
     check(output.strip() == f"Hello from {city}!", f"Print exactly: Hello from {city}!")`,
   },
   {
-    id: "numbers", title: "Numbers and calculations", summary: "Let Python do the arithmetic for you.",
+    id: "numbers", module: "foundations", title: "Numbers and calculations", summary: "Let Python do the arithmetic for you.",
     body: [
       "Python can calculate with + (add), - (subtract), * (multiply) and / (divide).",
       "// divides and drops the decimals, and % gives the remainder. For example 7 // 2 is 3 and 7 % 2 is 1.",
@@ -37,7 +44,7 @@ if "total" in ns:
     check(output.strip() == f"Total: {ns['total']}", f"Print exactly: Total: {ns['total']}")`,
   },
   {
-    id: "functions", title: "Reusable steps: functions", summary: "Package steps into a function you can use again.",
+    id: "functions", module: "foundations", title: "Reusable steps: functions", summary: "Package steps into a function you can use again.",
     body: [
       "A function is a named set of steps you can reuse. def starts one, the indented lines are its body, and return sends a result back.",
       "Anything you put in the brackets after the name is an input the function receives.",
@@ -53,7 +60,7 @@ if callable(f):
         check(f(kes) == usd, f"kes_to_usd({kes}) should return {usd}")`,
   },
   {
-    id: "decisions", title: "Making decisions", summary: "Use if, elif and else so a program can choose.",
+    id: "decisions", module: "foundations", title: "Making decisions", summary: "Use if, elif and else so a program can choose.",
     body: [
       "if lets your program choose what to do. Conditions use > (greater), < (less), >= , <= , == (equal) and != (not equal).",
       "elif adds more choices, and else catches everything left over. Python checks them in order and runs the first one that is true.",
@@ -70,7 +77,7 @@ if callable(f):
         check(f(s) == g, f'grade({s}) should return "{g}"')`,
   },
   {
-    id: "loops", title: "Repeating work: loops", summary: "Let the computer repeat steps for you.",
+    id: "loops", module: "foundations", title: "Repeating work: loops", summary: "Let the computer repeat steps for you.",
     body: [
       "A list holds many values, written in square brackets: [4, 8, 15].",
       "A for loop repeats its steps once for each item in a list. len(numbers) tells you how many items there are.",
@@ -85,5 +92,117 @@ check(callable(f), "Define a function called average.")
 if callable(f):
     for nums, avg in [([2, 4, 6], 4), ([10], 10), ([1, 2], 1.5), ([], 0)]:
         check(f(nums) == avg, f"average({nums}) should return {avg}")`,
+  },
+  {
+    id: "lists-dicts", module: "automation", title: "Lists and dictionaries", summary: "Hold many values, and whole records, in one variable.",
+    body: [
+      "A list keeps values in order. The first item is number 0, and append() adds one to the end.",
+      "A dictionary maps keys to values, like a labelled form: {\"name\": \"Wanjiru\", \"acres\": 3}. You read a value with its key, such as farmer[\"acres\"].",
+      "A list of dictionaries is how programs hold records, like the rows of a spreadsheet. Almost every automation starts with data in this shape.",
+    ],
+    example: 'fruits = ["mango", "banana"]\nfruits.append("pawpaw")\nprint(fruits[0], len(fruits))   # mango 3\n\nfarmer = {"name": "Wanjiru", "crop": "maize", "acres": 3}\nprint(farmer["crop"])           # maize\nfarmer["acres"] = 4',
+    task: 'Write a function total_acres(farms) that takes a list of dictionaries, each with an "acres" number, and returns the sum of all the acres.',
+    hint: "Start total = 0, loop through farms, and add farm[\"acres\"] each time. Return the total at the end.",
+    starter: "def total_acres(farms):\n    # your code here\n    pass\n",
+    test: `f = ns.get("total_acres")
+check(callable(f), "Define a function called total_acres.")
+if callable(f):
+    check(f([{"acres": 3}, {"acres": 4.5}]) == 7.5, 'total_acres([{"acres": 3}, {"acres": 4.5}]) should return 7.5')
+    check(f([]) == 0, "total_acres([]) should return 0")
+    check(f([{"name": "x", "acres": 10}]) == 10, "Add up only the acres, and ignore the other keys")`,
+  },
+  {
+    id: "clean-text", module: "automation", title: "Cleaning text", summary: "Real data is messy. Fix it with a few string tools.",
+    body: [
+      "Real data arrives messy: extra spaces, odd capital letters, empty entries. Cleaning it is usually the first step of an automation.",
+      "strip() removes spaces from both ends, title() capitalizes each word, and split(\",\") breaks text into a list at every comma. \" | \".join(items) does the reverse.",
+    ],
+    example: 'raw = "  Nairobi , MOMBASA,kisumu  "\ncities = []\nfor part in raw.split(","):\n    cities.append(part.strip().title())\nprint(cities)             # [\'Nairobi\', \'Mombasa\', \'Kisumu\']\nprint(" | ".join(cities)) # Nairobi | Mombasa | Kisumu',
+    task: "Write a function clean_names(text) that takes names separated by commas and returns a list of the names with extra spaces removed and each name in Title Case. Skip any empty entries.",
+    hint: "Loop over text.split(\",\"). Strip each piece first, and only append it to your list if it is not empty.",
+    starter: "def clean_names(text):\n    # your code here\n    pass\n",
+    test: `f = ns.get("clean_names")
+check(callable(f), "Define a function called clean_names.")
+if callable(f):
+    check(f("  amina , JOHN,  wanjiru ") == ["Amina", "John", "Wanjiru"], 'clean_names("  amina , JOHN,  wanjiru ") should return ["Amina", "John", "Wanjiru"]')
+    check(f("a,,b, ") == ["A", "B"], 'clean_names("a,,b, ") should return ["A", "B"]: skip empty entries')
+    check(f("") == [], 'clean_names("") should return an empty list')`,
+  },
+  {
+    id: "csv-data", module: "automation", title: "Reading CSV data", summary: "Turn spreadsheet-style text into records you can use.",
+    body: [
+      "CSV (comma-separated values) is a spreadsheet saved as plain text. The first line holds the column names, and each line after it is a row.",
+      "csv.DictReader turns each row into a dictionary. io.StringIO lets it read from a string as if it were a file.",
+      "Every value arrives as text, so convert numbers with float() or int() before doing arithmetic.",
+    ],
+    example: 'import csv, io\n\ntext = "name,price\\nmaize flour,150\\nsugar,210"\nrows = list(csv.DictReader(io.StringIO(text)))\nprint(rows[0]["name"])          # maize flour\nprint(float(rows[1]["price"]))  # 210.0',
+    task: "Write a function total_price(csv_text). The CSV has the columns item, price and quantity. Return the total cost: price times quantity, added up over every row.",
+    hint: "Loop over csv.DictReader(io.StringIO(csv_text)). For each row, add float(row[\"price\"]) * float(row[\"quantity\"]) to a running total.",
+    starter: "import csv, io\n\ndef total_price(csv_text):\n    # your code here\n    pass\n",
+    test: `def close(a, b):
+    return isinstance(a, (int, float)) and abs(a - b) < 1e-6
+f = ns.get("total_price")
+check(callable(f), "Define a function called total_price.")
+if callable(f):
+    check(close(f("item,price,quantity\\nmaize flour,150,2\\nsugar,210,1"), 510), "For maize flour (150 x 2) and sugar (210 x 1) the total should be 510")
+    check(close(f("item,price,quantity\\ntea,99.5,2"), 199), "Prices can have decimals: tea at 99.5 x 2 should give 199")
+    check(close(f("item,price,quantity"), 0), "With no rows, the total should be 0")`,
+  },
+  {
+    id: "summarize", module: "automation", title: "Summarizing data", summary: "Add up amounts per category with a dictionary.",
+    body: [
+      "Many automations answer one question: how much per category? A dictionary is perfect for it. Each category is a key, and its running total is the value.",
+      "totals.get(key, 0) gives the current total, or 0 if the key is new. Adding to it and storing it back builds the summary row by row.",
+      "In for crop, kg in sales, each pair in the list is unpacked into two names.",
+    ],
+    example: 'sales = [("maize", 3), ("beans", 2), ("maize", 4)]\ntotals = {}\nfor crop, kg in sales:\n    totals[crop] = totals.get(crop, 0) + kg\nprint(totals)   # {\'maize\': 7, \'beans\': 2}',
+    task: 'Write a function totals_by_category(rows). It takes a list of dictionaries, each with a "category" and an "amount", and returns a dictionary that maps each category to the sum of its amounts.',
+    hint: "Start with totals = {}. For each row, set totals[row[\"category\"]] = totals.get(row[\"category\"], 0) + row[\"amount\"].",
+    starter: "def totals_by_category(rows):\n    # your code here\n    pass\n",
+    test: `f = ns.get("totals_by_category")
+check(callable(f), "Define a function called totals_by_category.")
+if callable(f):
+    rows = [{"category": "food", "amount": 100}, {"category": "fuel", "amount": 50}, {"category": "food", "amount": 25}]
+    check(f(rows) == {"food": 125, "fuel": 50}, 'For food 100 + 25 and fuel 50 it should return {"food": 125, "fuel": 50}')
+    check(f([]) == {}, "With no rows it should return an empty dictionary: {}")`,
+  },
+  {
+    id: "json-data", module: "automation", title: "JSON: the language of APIs", summary: "Read and write the format that web services speak.",
+    body: [
+      "JSON is a text format for structured data. Almost every web service and app uses it to send information to another program.",
+      "json.loads(text) turns JSON text into Python lists and dictionaries, and json.dumps(data) turns them back into text. JSON's true, false and null become True, False and None in Python.",
+    ],
+    example: 'import json\n\ntext = \'{"town": "Kisumu", "temps": [24, 27, 25]}\'\ndata = json.loads(text)\nprint(data["town"], max(data["temps"]))   # Kisumu 27\nprint(json.dumps({"ok": True}))           # {"ok": true}',
+    task: 'Write a function hottest_town(json_text). The JSON is a list of objects like {"town": "Kisumu", "temp": 31}. Return the name of the town with the highest temp, or None if the list is empty.',
+    hint: "Use json.loads to get a list of dictionaries. Loop through it, keeping track of the highest temp seen so far and its town.",
+    starter: "import json\n\ndef hottest_town(json_text):\n    # your code here\n    pass\n",
+    test: `f = ns.get("hottest_town")
+check(callable(f), "Define a function called hottest_town.")
+if callable(f):
+    data = '[{"town": "Kisumu", "temp": 31}, {"town": "Nakuru", "temp": 24}, {"town": "Mombasa", "temp": 33}]'
+    check(f(data) == "Mombasa", "Mombasa (33) is the hottest town in the sample data")
+    check(f('[{"town": "Eldoret", "temp": 19}]') == "Eldoret", "A list with one town should return that town")
+    check(f("[]") is None, "An empty list should return None")`,
+  },
+  {
+    id: "sales-report", module: "automation", title: "Your first automation: a sales report", summary: "Combine everything to turn raw data into a finished report.",
+    body: [
+      "Now put it all together. A real automation reads data, cleans and summarizes it, and produces a result a person can use.",
+      "Break the job into steps: read the rows, add up each product, build one line per product in alphabetical order, then add a total line.",
+      "f\"{value:.2f}\" shows a number with two decimals, sorted() puts keys in alphabetical order, and \"\\n\".join(lines) joins lines into one block of text.",
+    ],
+    example: 'totals = {"maize": 1200, "beans": 450}\nlines = []\nfor name in sorted(totals):\n    lines.append(f"{name}: {totals[name]:.2f}")\nprint("\\n".join(lines))\n# beans: 450.00\n# maize: 1200.00',
+    task: 'Write a function sales_report(csv_text). The CSV has the columns product, quantity and price. Return a text report with one line per product in alphabetical order, formatted like "maize: 1200.00" (quantity times price, added up over all of that product\'s rows), then a final line "TOTAL: 1650.00" with the grand total.',
+    hint: "Reuse what you learned: read rows with csv.DictReader, add up quantity times price per product in a dictionary, then build the lines with sorted(), and finish with the TOTAL line.",
+    starter: "import csv, io\n\ndef sales_report(csv_text):\n    # your code here\n    pass\n",
+    test: `f = ns.get("sales_report")
+check(callable(f), "Define a function called sales_report.")
+if callable(f):
+    data = "product,quantity,price\\nmaize,10,100\\nbeans,5,90\\nmaize,2,100"
+    want = "beans: 450.00\\nmaize: 1200.00\\nTOTAL: 1650.00"
+    got = f(data)
+    check(isinstance(got, str) and got.strip() == want, "For the sample data the report should be exactly:\\n" + want)
+    empty = f("product,quantity,price")
+    check(isinstance(empty, str) and empty.strip() == "TOTAL: 0.00", "With no rows the report should be just: TOTAL: 0.00")`,
   },
 ];
