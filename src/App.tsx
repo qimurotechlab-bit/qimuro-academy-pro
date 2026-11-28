@@ -10,6 +10,7 @@ import { useAuth } from "./auth";
 import { supabase } from "./supabase";
 import { deleteAccount, requestSync, signOutSafely } from "./sync";
 import { Privacy } from "./Privacy";
+import { Admin } from "./Admin";
 import { NOTICE_VERSION } from "./legal";
 
 function OfflineStatus() {
@@ -408,6 +409,7 @@ export default function App() {
       <Route path="/account" element={<Account />} />
       <Route path="/reset" element={<Reset />} />
       <Route path="/privacy" element={<Privacy />} />
+      <Route path="/admin" element={<Admin />} />
       <Route path="/learn" element={<Learn />} />
       <Route path="/learn/:id" element={<LessonPage />} />
       <Route path="*" element={<Shell><h1>Page not found</h1><Link to="/">Back to projects</Link></Shell>} />
