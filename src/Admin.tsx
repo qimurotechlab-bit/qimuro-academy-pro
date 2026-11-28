@@ -67,7 +67,7 @@ export function Admin() {
               return (
                 <tr key={l.id}>
                   <td>{l.title}</td><td>{started}</td><td>{completed}</td>
-                  <td>{rate === null ? "No data yet" : <><span className="bar"><i style={{ width: `${rate}%` }} /></span>{rate}%</>}</td>
+                  <td>{rate === null ? "No data yet" : <><span className="meter"><i style={{ width: `${rate}%` }} /></span>{rate}%</>}</td>
                 </tr>
               );
             })}

@@ -146,6 +146,6 @@ table { width:100%; border-collapse:collapse; font-size:14px; }
 th, td { padding:10px 14px; text-align:left; border-bottom:1px solid var(--line); white-space:nowrap; }
 th { color:var(--muted); font-weight:600; font-size:13px; }
 tr:last-child td { border-bottom:none; }
-.bar { display:inline-block; width:90px; height:8px; margin-right:8px; border-radius:99px; background:#eef2f0; vertical-align:middle; overflow:hidden; }
-.bar i { display:block; height:100%; background:var(--leaf); }
+.meter { display:inline-block; width:90px; height:8px; margin-right:8px; border-radius:99px; background:#eef2f0; vertical-align:middle; overflow:hidden; }
+.meter i { display:block; height:100%; background:var(--leaf); }
 .search { margin:0 0 12px; width:100%; max-width:360px; }
