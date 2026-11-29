@@ -27,6 +27,9 @@ export function Privacy() {
         <p>If you are 18 or older, you can choose to appear in the People directory. Other signed-in members can then see your display name, headline, location and skills, and send you a nudge to connect. The directory is not visible to people who are not signed in. We never show your email address. You decide whether to accept or decline a request, and you can block or report any member at any time. Reports are reviewed by our team.</p>
         <p>Members under 18 are never shown in the directory and cannot send or receive requests through it.</p>
 
+        <h2>Groups</h2>
+        <p>You can join a group, such as a class or club, with a code from its leader. Group leaders must be 18 or over. When you join, the other members can see your display name, and the group leader can also see how many lessons you have completed. You can leave a group at any time. A leader can remove members, close the group to new members or delete it. Groups, including how many members are under 18, can be reviewed by our team.</p>
+
         <h2>Where it is stored</h2>
         <p>Your account and synced work are stored with Supabase, in a data centre in Europe. The site is hosted by Vercel. The Python runtime is downloaded from the jsDelivr network, which can see your IP address when it does. This means your information is processed outside Kenya.</p>
 

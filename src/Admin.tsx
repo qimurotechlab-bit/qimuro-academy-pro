@@ -7,6 +7,7 @@ import { lessons } from "./lessons";
 type Overview = { total: number; minors: number; new_7d: number; active_7d: number; lessons_completed: number };
 type LessonRow = { lesson: string; started: number; completed: number };
 type Report = { id: string; created_at: string; reported: string; reported_name: string; reported_email: string | null; reporter_email: string | null; reason: string };
+type AdminGroup = { id: string; name: string; leader_email: string | null; members: number; minors: number; closed: boolean; created_at: string };
 type Learner = { email: string; joined: string; last_seen: string | null; is_minor: boolean; guardian_name: string | null; guardian_email: string | null; completed: number };
 
 const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString() : "Never");
@@ -17,6 +18,7 @@ export function Admin() {
   const [rows, setRows] = useState<LessonRow[]>([]);
   const [learners, setLearners] = useState<Learner[]>([]);
   const [reports, setReports] = useState<Report[]>([]);
+  const [groups, setGroups] = useState<AdminGroup[]>([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [q, setQ] = useState("");
@@ -26,6 +28,8 @@ export function Admin() {
     try {
       const [a, b, c] = await Promise.all([supabase.rpc("admin_overview"), supabase.rpc("admin_lessons"), supabase.rpc("admin_learners")]);
       const err = a.error || b.error || c.error;
+      const gp = await supabase.rpc("admin_groups");
+      setGroups(gp.error ? [] : ((gp.data ?? []) as AdminGroup[]));
       const rp = await supabase.rpc("admin_reports");
       setReports(rp.error ? [] : ((rp.data ?? []) as Report[]));
       if (err) setError(err.message);
@@ -94,6 +98,23 @@ export function Admin() {
                     <button className="ghost" onClick={async () => { if (confirm("Hide this member from the directory?")) { await supabase.rpc("admin_hide_profile", { p_user: r.reported }); await supabase.rpc("admin_resolve_report", { p_id: r.id }); void load(); } }}>Hide and resolve</button>{" "}
                     <button className="ghost" onClick={async () => { await supabase.rpc("admin_resolve_report", { p_id: r.id }); void load(); }}>Dismiss</button>
                   </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      <h2 className="section">Groups</h2>
+      {groups.length === 0 ? <p className="empty">No groups yet.</p> : (
+        <div className="table-wrap">
+          <table>
+            <thead><tr><th>Group</th><th>Leader</th><th>Members</th><th>Under 18</th><th>Created</th><th></th></tr></thead>
+            <tbody>
+              {groups.map((g) => (
+                <tr key={g.id}>
+                  <td>{g.name}{g.closed && <span className="muted small"> (closed)</span>}</td><td>{g.leader_email}</td><td>{g.members}</td><td>{g.minors}</td><td>{day(g.created_at)}</td>
+                  <td>{!g.closed && <button className="ghost" onClick={async () => { if (confirm("Close this group to new members?")) { await supabase.rpc("admin_close_group", { p_group: g.id }); void load(); } }}>Close joining</button>}</td>
                 </tr>
               ))}
             </tbody>

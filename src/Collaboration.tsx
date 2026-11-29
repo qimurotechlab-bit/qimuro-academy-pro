@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Shell } from "./Shell";
+import { Groups } from "./Groups";
 import { useAuth } from "./auth";
 import { blockUser, getIsMinor, getMyProfile, listLinks, removeLink, reportUser, searchPeople, sendNudge, type Link as Conn, type Person } from "./community";
 
-type State = "loading" | "noprofile" | "minor" | "ready";
+type State = "loading" | "noprofile" | "ready";
 
 export function Collaboration() {
   const { user, ready } = useAuth();
-  const [tab, setTab] = useState<"people" | "connections">("people");
+  const [tab, setTab] = useState<"people" | "connections" | "groups">("people");
+  const [minor, setMinor] = useState(false);
   const [state, setState] = useState<State>("loading");
   const [q, setQ] = useState("");
   const [people, setPeople] = useState<Person[]>([]);
@@ -22,7 +24,9 @@ export function Collaboration() {
     if (!user) return;
     (async () => {
       try {
-        if (await getIsMinor()) return setState("minor");
+        const m = await getIsMinor();
+        setMinor(m);
+        if (m) setTab("groups");
         if (!(await getMyProfile())) return setState("noprofile");
         setState("ready");
       } catch { setMsg("Could not load. Check your internet connection."); setState("ready"); }
@@ -36,10 +40,10 @@ export function Collaboration() {
     } catch { setMsg("Could not load. Check your internet connection."); }
   }, [q]);
   useEffect(() => {
-    if (state !== "ready") return;
+    if (state !== "ready" || minor) return;
     const t = window.setTimeout(() => void load(), 350);
     return () => window.clearTimeout(t);
-  }, [state, load]);
+  }, [state, minor, load]);
 
   async function act(fn: () => Promise<unknown>, done?: string) {
     setMsg(""); setNote("");
@@ -49,10 +53,6 @@ export function Collaboration() {
   if (!ready) return <Shell><p className="muted">Loading…</p></Shell>;
   if (!user) return <Shell><div className="panel account"><h2>Collaboration</h2><p>Sign in to find and connect with other learners.</p><Link to="/account" className="cta">Sign in</Link></div></Shell>;
   if (state === "loading") return <Shell><p className="muted">Loading…</p></Shell>;
-  if (state === "minor") return (
-    <Shell><h1 className="page-title">Collaboration</h1>
-      <div className="panel account"><h2>Coming soon for you</h2>
-        <p>To keep young learners safe, the People directory is for members aged 18 and over. Under-18s will connect with classmates and mentors through groups, which are on the way.</p></div></Shell>);
   if (state === "noprofile") return (
     <Shell><h1 className="page-title">Collaboration</h1>
       <div className="panel account"><h2>Create your profile first</h2>
@@ -63,13 +63,17 @@ export function Collaboration() {
     <Shell>
       <h1 className="page-title">Collaboration</h1>
       <div className="tabs" role="tablist">
-        <button role="tab" aria-selected={tab === "people"} className={tab === "people" ? "on" : ""} onClick={() => setTab("people")}>People</button>
-        <button role="tab" aria-selected={tab === "connections"} className={tab === "connections" ? "on" : ""} onClick={() => setTab("connections")}>My connections ({conns.length})</button>
+        {!minor && <button role="tab" aria-selected={tab === "people"} className={tab === "people" ? "on" : ""} onClick={() => setTab("people")}>People</button>}
+        {!minor && <button role="tab" aria-selected={tab === "connections"} className={tab === "connections" ? "on" : ""} onClick={() => setTab("connections")}>My connections ({conns.length})</button>}
+        <button role="tab" aria-selected={tab === "groups"} className={tab === "groups" ? "on" : ""} onClick={() => setTab("groups")}>Groups</button>
       </div>
+      {minor && <p className="status warn">The People directory is for members aged 18 and over. You can join groups with a code from your teacher or mentor.</p>}
       {msg && <p role="alert" className="alert">{msg}</p>}
       {note && <p role="status" className="note">{note}</p>}
 
-      {tab === "people" && (
+      {tab === "groups" && <Groups minor={minor} />}
+
+      {tab === "people" && !minor && (
         <>
           <input className="search" type="search" placeholder="Search by name, skill or place" aria-label="Search people" value={q} onChange={(e) => setQ(e.target.value)} />
           <p className="muted small">Members who chose to appear in the directory. Only signed-in members can see it.</p>
@@ -97,7 +101,7 @@ export function Collaboration() {
         </>
       )}
 
-      {tab === "connections" && (
+      {tab === "connections" && !minor && (
         <>
           {conns.length === 0 && <p className="empty">No connections yet. Send a nudge from the People tab.</p>}
           <ul className="people">

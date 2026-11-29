@@ -25,3 +25,15 @@ export const listBlocks = async () => (ok(await supabase.rpc("my_blocks")) ?? []
 export const listLinks = async () => (ok(await supabase.rpc("my_connections")) ?? []) as Link[];
 export const pendingCount = async () => (ok(await supabase.rpc("my_pending_count")) ?? 0) as number;
 export const reportUser = async (u: string, reason: string) => ok(await supabase.rpc("report_user", { p_user: u, p_reason: reason }));
+
+export type Group = { id: string; name: string; description: string; role: "leader" | "member"; member_count: number; join_code: string | null; closed: boolean; leader_name: string };
+export type Member = { user_id: string; display_name: string; role: "leader" | "member"; joined_at: string; completed: number | null };
+export const listGroups = async () => (ok(await supabase.rpc("my_groups")) ?? []) as Group[];
+export const listMembers = async (g: string) => (ok(await supabase.rpc("group_member_list", { p_group: g })) ?? []) as Member[];
+export const createGroup = async (name: string, description: string) => ok(await supabase.rpc("create_group", { p_name: name, p_description: description }));
+export const joinGroup = async (code: string) => ok(await supabase.rpc("join_group", { p_code: code })) as string;
+export const leaveGroup = async (g: string) => ok(await supabase.rpc("leave_group", { p_group: g }));
+export const removeMember = async (g: string, u: string) => ok(await supabase.rpc("remove_member", { p_group: g, p_user: u }));
+export const setGroupClosed = async (g: string, closed: boolean) => ok(await supabase.rpc("set_group_closed", { p_group: g, p_closed: closed }));
+export const regenerateCode = async (g: string) => ok(await supabase.rpc("regenerate_code", { p_group: g })) as string;
+export const deleteGroup = async (g: string) => ok(await supabase.rpc("delete_group", { p_group: g }));
