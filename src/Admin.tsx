@@ -6,6 +6,7 @@ import { lessons } from "./lessons";
 
 type Overview = { total: number; minors: number; new_7d: number; active_7d: number; lessons_completed: number };
 type LessonRow = { lesson: string; started: number; completed: number };
+type Report = { id: string; created_at: string; reported: string; reported_name: string; reported_email: string | null; reporter_email: string | null; reason: string };
 type Learner = { email: string; joined: string; last_seen: string | null; is_minor: boolean; guardian_name: string | null; guardian_email: string | null; completed: number };
 
 const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString() : "Never");
@@ -15,6 +16,7 @@ export function Admin() {
   const [overview, setOverview] = useState<Overview | null>(null);
   const [rows, setRows] = useState<LessonRow[]>([]);
   const [learners, setLearners] = useState<Learner[]>([]);
+  const [reports, setReports] = useState<Report[]>([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [q, setQ] = useState("");
@@ -24,6 +26,8 @@ export function Admin() {
     try {
       const [a, b, c] = await Promise.all([supabase.rpc("admin_overview"), supabase.rpc("admin_lessons"), supabase.rpc("admin_learners")]);
       const err = a.error || b.error || c.error;
+      const rp = await supabase.rpc("admin_reports");
+      setReports(rp.error ? [] : ((rp.data ?? []) as Report[]));
       if (err) setError(err.message);
       else { setOverview(a.data as Overview); setRows((b.data ?? []) as LessonRow[]); setLearners((c.data ?? []) as Learner[]); }
     } catch { setError("Could not reach the server. Check your internet connection."); }
@@ -74,6 +78,28 @@ export function Admin() {
           </tbody>
         </table>
       </div>
+
+      <h2 className="section">Reports</h2>
+      {reports.length === 0 ? <p className="empty">No open reports.</p> : (
+        <div className="table-wrap">
+          <table>
+            <thead><tr><th>Reported member</th><th>Reason</th><th>Reported by</th><th>Date</th><th></th></tr></thead>
+            <tbody>
+              {reports.map((r) => (
+                <tr key={r.id}>
+                  <td>{r.reported_name}<br /><span className="muted small">{r.reported_email}</span></td>
+                  <td style={{ whiteSpace: "normal", minWidth: 220 }}>{r.reason}</td>
+                  <td>{r.reporter_email}</td><td>{day(r.created_at)}</td>
+                  <td>
+                    <button className="ghost" onClick={async () => { if (confirm("Hide this member from the directory?")) { await supabase.rpc("admin_hide_profile", { p_user: r.reported }); await supabase.rpc("admin_resolve_report", { p_id: r.id }); void load(); } }}>Hide and resolve</button>{" "}
+                    <button className="ghost" onClick={async () => { await supabase.rpc("admin_resolve_report", { p_id: r.id }); void load(); }}>Dismiss</button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
 
       <h2 className="section">Learners</h2>
       <input className="search" type="search" placeholder="Search by email" aria-label="Search learners by email" value={q} onChange={(e) => setQ(e.target.value)} />

@@ -8,6 +8,9 @@ import { Shell } from "./Shell";
 import { LessonPage, PathwayCards, PathwayPage, Pathways } from "./Learn";
 import { lessons } from "./lessons";
 import { Resources } from "./Resources";
+import { Collaboration } from "./Collaboration";
+import { Notifications } from "./Notifications";
+import { Settings } from "./Settings";
 import { useAuth } from "./auth";
 import { supabase } from "./supabase";
 import { deleteAccount, requestSync, signOutSafely } from "./sync";
@@ -446,6 +449,9 @@ export default function App() {
       <Route path="/learn" element={<Navigate to="/pathways" replace />} />
       <Route path="/pathways" element={<Pathways />} />
       <Route path="/resources" element={<Resources />} />
+      <Route path="/collaboration" element={<Collaboration />} />
+      <Route path="/notifications" element={<Notifications />} />
+      <Route path="/settings" element={<Settings />} />
       <Route path="/pathways/:id" element={<PathwayPage />} />
       <Route path="/learn/:id" element={<LessonPage />} />
       <Route path="*" element={<Shell><h1>Page not found</h1><Link to="/">Back to projects</Link></Shell>} />

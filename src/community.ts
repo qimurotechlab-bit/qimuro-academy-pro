@@ -1,0 +1,27 @@
+import { supabase } from "./supabase";
+
+export type Relation = "none" | "sent" | "received" | "connected";
+export type Person = { user_id: string; display_name: string; headline: string; location: string; skills: string[]; relation: Relation };
+export type MyProfile = { display_name: string; headline: string; location: string; skills: string[]; discoverable: boolean };
+export type Link = { id: string; other: string; display_name: string; headline: string; status: "pending" | "accepted"; direction: "incoming" | "outgoing"; created_at: string };
+export type Blocked = { user_id: string; display_name: string };
+
+type Res<T> = { data: T | null; error: { message: string } | null };
+const ok = <T,>(r: Res<T>): T => { if (r.error) throw new Error(r.error.message); return r.data as T; };
+
+export const getMyProfile = async () =>
+  ok(await supabase.from("people").select("display_name, headline, location, skills, discoverable").maybeSingle()) as MyProfile | null;
+export const getIsMinor = async () =>
+  !!(ok(await supabase.from("profiles").select("is_minor").maybeSingle()) as { is_minor: boolean } | null)?.is_minor;
+export const saveMyProfile = async (p: MyProfile) =>
+  ok(await supabase.rpc("save_my_profile", { p_name: p.display_name, p_headline: p.headline, p_location: p.location, p_skills: p.skills, p_discoverable: p.discoverable }));
+export const searchPeople = async (q: string) => (ok(await supabase.rpc("search_people", { p_query: q })) ?? []) as Person[];
+export const sendNudge = async (to: string) => ok(await supabase.rpc("send_nudge", { p_to: to })) as string;
+export const respond = async (id: string, accept: boolean) => ok(await supabase.rpc("respond_connection", { p_id: id, p_accept: accept }));
+export const removeLink = async (other: string) => ok(await supabase.rpc("remove_connection", { p_other: other }));
+export const blockUser = async (u: string) => ok(await supabase.rpc("block_user", { p_user: u }));
+export const unblockUser = async (u: string) => ok(await supabase.rpc("unblock_user", { p_user: u }));
+export const listBlocks = async () => (ok(await supabase.rpc("my_blocks")) ?? []) as Blocked[];
+export const listLinks = async () => (ok(await supabase.rpc("my_connections")) ?? []) as Link[];
+export const pendingCount = async () => (ok(await supabase.rpc("my_pending_count")) ?? 0) as number;
+export const reportUser = async (u: string, reason: string) => ok(await supabase.rpc("report_user", { p_user: u, p_reason: reason }));

@@ -14,12 +14,18 @@ export function Privacy() {
           <li>Your email address and password. Your password is stored in scrambled form, so we cannot read it.</li>
           <li>The projects you write, and your lesson code and progress.</li>
           <li>Whether you are under 18. If you are, the name and email address of your parent or guardian.</li>
+          <li>If you create a profile: your display name, headline, location and skills, and whether you chose to appear in the People directory.</li>
+          <li>Your connection requests, the people you connect with or block, and any report you make about a member.</li>
           <li>Technical data. Your device keeps your work in its own browser storage so the app works offline. Our hosting providers also keep ordinary technical logs, such as your IP address, when you visit.</li>
         </ul>
         <p>We do not show ads, sell your information or use it for marketing. We do not run analytics tools at the moment. If that changes, we will update this notice.</p>
 
         <h2>Why we use it</h2>
         <p>To create and protect your account, save your work, sync it between your devices and show your lesson progress. For learners under 18, to involve a parent or guardian.</p>
+
+        <h2>The People directory and connecting</h2>
+        <p>If you are 18 or older, you can choose to appear in the People directory. Other signed-in members can then see your display name, headline, location and skills, and send you a nudge to connect. The directory is not visible to people who are not signed in. We never show your email address. You decide whether to accept or decline a request, and you can block or report any member at any time. Reports are reviewed by our team.</p>
+        <p>Members under 18 are never shown in the directory and cannot send or receive requests through it.</p>
 
         <h2>Where it is stored</h2>
         <p>Your account and synced work are stored with Supabase, in a data centre in Europe. The site is hosted by Vercel. The Python runtime is downloaded from the jsDelivr network, which can see your IP address when it does. This means your information is processed outside Kenya.</p>
