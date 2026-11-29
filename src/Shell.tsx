@@ -58,15 +58,32 @@ export function Shell({ children }: { children: ReactNode }) {
       <aside className={`side${open ? " open" : ""}`}>
         <Link to="/" className="sidebrand"><span className="mark">Q</span><span><b>QIMURO</b><small>Academy Pro</small></span></Link>
         <nav aria-label="Main">
-          <Item to="/" icon="dashboard" end>Dashboard</Item>
-          <Item to="/projects" icon="projects">My Projects</Item>
-          <Item to="/collaboration" icon="collaboration">Collaboration</Item>
-          <Item to="/pathways" icon="pathways">Engineering Pathways</Item>
-          <Item to="/resources" icon="resources">Resources</Item>
-          <Item to="/notifications" icon="notifications" badge={pending}>Notifications</Item>
-          <Item to="/settings" icon="settings">Settings</Item>
-          <Item to="/account" icon="account">Account</Item>
-          {isAdmin && <Item to="/admin" icon="admin">Admin</Item>}
+          <div className="navgroup" role="group" aria-labelledby="g-overview">
+            <p className="navlabel" id="g-overview">Overview</p>
+            <Item to="/" icon="dashboard" end>Dashboard</Item>
+          </div>
+          <div className="navgroup" role="group" aria-labelledby="g-learning">
+            <p className="navlabel" id="g-learning">Learning &amp; Development</p>
+            <Item to="/pathways" icon="pathways">Engineering Pathways</Item>
+            <Item to="/projects" icon="projects">My Projects</Item>
+            <Item to="/resources" icon="resources">Resources</Item>
+          </div>
+          <div className="navgroup" role="group" aria-labelledby="g-community">
+            <p className="navlabel" id="g-community">Community</p>
+            <Item to="/collaboration" icon="collaboration">Collaboration</Item>
+            <Item to="/notifications" icon="notifications" badge={pending}>Notifications</Item>
+          </div>
+          <div className="navgroup" role="group" aria-labelledby="g-account">
+            <p className="navlabel" id="g-account">Account</p>
+            <Item to="/account" icon="account">Account</Item>
+            <Item to="/settings" icon="settings">Settings</Item>
+          </div>
+          {isAdmin && (
+            <div className="navgroup" role="group" aria-labelledby="g-admin">
+              <p className="navlabel" id="g-admin">Administration</p>
+              <Item to="/admin" icon="admin">Admin</Item>
+            </div>
+          )}
         </nav>
       </aside>
       <div className="maincol">
