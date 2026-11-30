@@ -11,6 +11,7 @@ import { Resources } from "./Resources";
 import { Collaboration } from "./Collaboration";
 import { Notifications } from "./Notifications";
 import { Settings } from "./Settings";
+import { PublishedView, SharePanel } from "./Published";
 import { useAuth } from "./auth";
 import { supabase } from "./supabase";
 import { deleteAccount, requestSync, signOutSafely } from "./sync";
@@ -426,12 +427,14 @@ function Workspace() {
           ? <button className="stop" onClick={() => stopRef.current?.()}>Stop</button>
           : <button onClick={runCode}>Run</button>}
       </div>
+      {project.name.includes(" (from ") && <p className="status warn">This project started as another member's code. Only run code you trust.</p>}
       <Editor key={project.id} value={project.code} language={project.language} onChange={onChange} />
       <h2 className="section">Output</h2>
       <pre className="output" aria-live="polite">
         {output.length === 0 ? <span className="muted">{running ? "Running…" : "Output appears here."}</span>
           : output.map((o, i) => <div key={i} className={o.kind}>{o.text}</div>)}
       </pre>
+      <SharePanel projectId={project.id} name={project.name} language={project.language} getCode={() => code.current ?? project.code} />
     </Shell>
   );
 }
@@ -452,6 +455,7 @@ export default function App() {
       <Route path="/collaboration" element={<Collaboration />} />
       <Route path="/notifications" element={<Notifications />} />
       <Route path="/settings" element={<Settings />} />
+      <Route path="/published/:id" element={<PublishedView />} />
       <Route path="/pathways/:id" element={<PathwayPage />} />
       <Route path="/learn/:id" element={<LessonPage />} />
       <Route path="*" element={<Shell><h1>Page not found</h1><Link to="/">Back to projects</Link></Shell>} />

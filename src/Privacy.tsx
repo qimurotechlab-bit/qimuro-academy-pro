@@ -27,6 +27,9 @@ export function Privacy() {
         <p>If you are 18 or older, you can choose to appear in the People directory. Other signed-in members can then see your display name, headline, location and skills, and send you a nudge to connect. The directory is not visible to people who are not signed in. We never show your email address. You decide whether to accept or decline a request, and you can block or report any member at any time. Reports are reviewed by our team.</p>
         <p>Members under 18 are never shown in the directory and cannot send or receive requests through it.</p>
 
+        <h2>Published projects</h2>
+        <p>If you publish a project, a copy of its code, title and description is visible to the audience you choose: every signed-in member (members 18 and over only), or one group you are in. Members under 18 can share only with a group. Other members can read your project and copy it to their own account, and copies they have already made stay with them. You can update or unpublish a project at any time. If you leave a group or are removed from it, projects you shared with that group are unshared.</p>
+
         <h2>Groups</h2>
         <p>You can join a group, such as a class or club, with a code from its leader. Group leaders must be 18 or over. When you join, the other members can see your display name, and the group leader can also see how many lessons you have completed. You can leave a group at any time. A leader can remove members, close the group to new members or delete it. Groups, including how many members are under 18, can be reviewed by our team.</p>
 

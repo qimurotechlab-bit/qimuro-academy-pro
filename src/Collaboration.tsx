@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Shell } from "./Shell";
 import { Groups } from "./Groups";
+import { PublishedList } from "./Published";
 import { useAuth } from "./auth";
 import { blockUser, getIsMinor, getMyProfile, listLinks, removeLink, reportUser, searchPeople, sendNudge, type Link as Conn, type Person } from "./community";
 
@@ -9,7 +10,8 @@ type State = "loading" | "noprofile" | "ready";
 
 export function Collaboration() {
   const { user, ready } = useAuth();
-  const [tab, setTab] = useState<"people" | "connections" | "groups">("people");
+  const [tab, setTab] = useState<"people" | "connections" | "groups" | "projects">("people");
+  const [ownerFilter, setOwnerFilter] = useState<string | null>(null);
   const [minor, setMinor] = useState(false);
   const [state, setState] = useState<State>("loading");
   const [q, setQ] = useState("");
@@ -65,6 +67,7 @@ export function Collaboration() {
       <div className="tabs" role="tablist">
         {!minor && <button role="tab" aria-selected={tab === "people"} className={tab === "people" ? "on" : ""} onClick={() => setTab("people")}>People</button>}
         {!minor && <button role="tab" aria-selected={tab === "connections"} className={tab === "connections" ? "on" : ""} onClick={() => setTab("connections")}>My connections ({conns.length})</button>}
+        <button role="tab" aria-selected={tab === "projects"} className={tab === "projects" ? "on" : ""} onClick={() => setTab("projects")}>Projects</button>
         <button role="tab" aria-selected={tab === "groups"} className={tab === "groups" ? "on" : ""} onClick={() => setTab("groups")}>Groups</button>
       </div>
       {minor && <p className="status warn">The People directory is for members aged 18 and over. You can join groups with a code from your teacher or mentor.</p>}
@@ -72,6 +75,7 @@ export function Collaboration() {
       {note && <p role="status" className="note">{note}</p>}
 
       {tab === "groups" && <Groups minor={minor} />}
+      {tab === "projects" && <PublishedList ownerFilter={ownerFilter} onClearOwner={() => setOwnerFilter(null)} />}
 
       {tab === "people" && !minor && (
         <>
@@ -92,6 +96,7 @@ export function Collaboration() {
                   {p.relation === "sent" && <span className="chip todo">Request sent</span>}
                   {p.relation === "received" && <Link to="/notifications" className="btn-outline">Respond</Link>}
                   {p.relation === "connected" && <span className="chip done">Connected</span>}
+                  <button className="ghost" onClick={() => { setOwnerFilter(p.user_id); setTab("projects"); }}>Their projects</button>
                   <button className="ghost" onClick={() => { if (confirm(`Block ${p.display_name}? You will no longer see each other.`)) void act(() => blockUser(p.user_id)); }}>Block</button>
                   <button className="ghost" onClick={() => { const r = window.prompt(`Why are you reporting ${p.display_name}?`); if (r && r.trim()) void act(() => reportUser(p.user_id, r), "Thank you. We will review your report."); }}>Report</button>
                 </div>

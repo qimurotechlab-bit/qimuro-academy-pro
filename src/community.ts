@@ -37,3 +37,14 @@ export const removeMember = async (g: string, u: string) => ok(await supabase.rp
 export const setGroupClosed = async (g: string, closed: boolean) => ok(await supabase.rpc("set_group_closed", { p_group: g, p_closed: closed }));
 export const regenerateCode = async (g: string) => ok(await supabase.rpc("regenerate_code", { p_group: g })) as string;
 export const deleteGroup = async (g: string) => ok(await supabase.rpc("delete_group", { p_group: g }));
+
+export type Published = { id: string; owner: string; owner_name: string; title: string; description: string; language: "python" | "javascript"; audience: "members" | "group"; group_name: string | null; published_at: string };
+export type PublishedFull = Published & { code: string };
+export type MyPublished = { source_project: string; id: string; title: string; description: string; audience: "members" | "group"; group_id: string | null; published_at: string };
+export const listPublished = async (scope: "members" | "group", group: string | null, q: string) =>
+  (ok(await supabase.rpc("list_published", { p_scope: scope, p_group: group, p_query: q })) ?? []) as Published[];
+export const getPublished = async (id: string) => ((ok(await supabase.rpc("get_published", { p_id: id })) ?? []) as PublishedFull[])[0] ?? null;
+export const myPublished = async () => (ok(await supabase.rpc("my_published")) ?? []) as MyPublished[];
+export const unpublishProject = async (source: string) => ok(await supabase.rpc("unpublish_project", { p_source: source }));
+export const publishProject = async (a: { source: string; title: string; description: string; language: string; code: string; audience: "members" | "group"; group: string | null }) =>
+  ok(await supabase.rpc("publish_project", { p_source: a.source, p_title: a.title, p_description: a.description, p_language: a.language, p_code: a.code, p_audience: a.audience, p_group: a.group }));
