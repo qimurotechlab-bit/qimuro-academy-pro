@@ -269,3 +269,18 @@ a.cta { font-size:14px; font-weight:600; }
 .qr { display:block; margin:12px 0; padding:8px; background:#fff; border:1px solid var(--line); border-radius:12px; }
 .secret { margin:0 0 12px; padding:8px 12px; background:var(--mint); border-radius:8px; word-break:break-all; font:600 13px ui-monospace,"Cascadia Mono",Consolas,monospace; }
 .codeinput { max-width:200px; text-align:center; letter-spacing:.35em; font-size:20px; }
+
+/* Admin: tabs, filters, pager, accordions */
+.admintabs { position:sticky; top:0; z-index:5; flex-wrap:nowrap; overflow-x:auto; margin:0 0 20px; padding:10px 0; background:var(--paper); }
+.admintabs button { white-space:nowrap; }
+.tabcount { margin-left:8px; padding:1px 8px; border-radius:999px; background:var(--mint); color:var(--forest); font-size:12px; font-weight:600; }
+.tabcount.hot { background:var(--amber); color:#fff; }
+.tabs button.on .tabcount { background:rgba(255,255,255,.22); color:#fff; }
+.controls { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin:0 0 14px; }
+.controls .search { margin:0; flex:1; min-width:200px; }
+.attn { list-style:none; margin:0; padding:0; display:grid; gap:10px; }
+.attn li { display:flex; gap:12px; align-items:center; justify-content:space-between; flex-wrap:wrap; }
+.pager { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin:12px 0; }
+details.acc { margin:0 0 16px; }
+details.acc > summary { cursor:pointer; padding:10px 2px; display:flex; gap:12px; align-items:baseline; flex-wrap:wrap; font-size:17px; font-weight:600; }
+.stuck { color:#9a6300; font-weight:600; }

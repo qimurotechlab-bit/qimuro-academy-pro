@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { Shell } from "./Shell";
 import { useAuth } from "./auth";
 import { supabase } from "./supabase";
-import { lessons } from "./lessons";
+import { lessons, modules, pathways } from "./lessons";
 
 type Overview = { total: number; minors: number; new_7d: number; active_7d: number; lessons_completed: number };
 type LessonRow = { lesson: string; started: number; completed: number };
@@ -11,10 +11,32 @@ type Report = { id: string; created_at: string; reported: string; reported_name:
 type AdminGroup = { id: string; name: string; leader_email: string | null; members: number; minors: number; closed: boolean; created_at: string };
 type Learner = { email: string; joined: string; last_seen: string | null; is_minor: boolean; guardian_name: string | null; guardian_email: string | null; completed: number };
 
+const TABS = ["overview", "lessons", "learners", "groups", "reports"] as const;
+type Tab = (typeof TABS)[number];
+const LABEL: Record<Tab, string> = { overview: "Overview", lessons: "Lessons", learners: "Learners", groups: "Groups", reports: "Reports" };
+const PAGE = 20;
 const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString() : "Never");
+
+function Pager({ page, total, onPage }: { page: number; total: number; onPage: (p: number) => void }) {
+  if (total <= PAGE) return null;
+  const pages = Math.ceil(total / PAGE);
+  return (
+    <div className="pager">
+      <span className="muted small">Showing {page * PAGE + 1} to {Math.min(total, (page + 1) * PAGE)} of {total}</span>
+      <span className="row">
+        <button className="ghost" disabled={page === 0} onClick={() => onPage(page - 1)}>Previous</button>
+        <button className="ghost" disabled={page >= pages - 1} onClick={() => onPage(page + 1)}>Next</button>
+      </span>
+    </div>
+  );
+}
 
 export function Admin() {
   const { isAdmin, isAdminAccount, ready } = useAuth();
+  const [params, setParams] = useSearchParams();
+  const tab: Tab = (TABS as readonly string[]).includes(params.get("tab") ?? "") ? (params.get("tab") as Tab) : "overview";
+  const setTab = (t: Tab) => setParams({ tab: t }, { replace: true });
+
   const [overview, setOverview] = useState<Overview | null>(null);
   const [rows, setRows] = useState<LessonRow[]>([]);
   const [learners, setLearners] = useState<Learner[]>([]);
@@ -22,23 +44,57 @@ export function Admin() {
   const [groups, setGroups] = useState<AdminGroup[]>([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [updated, setUpdated] = useState<Date | null>(null);
+
+  // filters
+  const [course, setCourse] = useState("all");
+  const [activeOnly, setActiveOnly] = useState(false);
   const [q, setQ] = useState("");
+  const [age, setAge] = useState<"all" | "adult" | "minor">("all");
+  const [sort, setSort] = useState<"joined" | "seen" | "lessons">("joined");
+  const [lpage, setLpage] = useState(0);
+  const [gq, setGq] = useState("");
+  const [gMinors, setGMinors] = useState(false);
+  const [gpage, setGpage] = useState(0);
+  useEffect(() => setLpage(0), [q, age, sort]);
+  useEffect(() => setGpage(0), [gq, gMinors]);
 
   const load = useCallback(async () => {
     setLoading(true); setError("");
     try {
-      const [a, b, c] = await Promise.all([supabase.rpc("admin_overview"), supabase.rpc("admin_lessons"), supabase.rpc("admin_learners")]);
+      const [a, b, c, g, r] = await Promise.all([
+        supabase.rpc("admin_overview"), supabase.rpc("admin_lessons"), supabase.rpc("admin_learners"),
+        supabase.rpc("admin_groups"), supabase.rpc("admin_reports"),
+      ]);
       const err = a.error || b.error || c.error;
-      const gp = await supabase.rpc("admin_groups");
-      setGroups(gp.error ? [] : ((gp.data ?? []) as AdminGroup[]));
-      const rp = await supabase.rpc("admin_reports");
-      setReports(rp.error ? [] : ((rp.data ?? []) as Report[]));
+      setGroups(g.error ? [] : ((g.data ?? []) as AdminGroup[]));
+      setReports(r.error ? [] : ((r.data ?? []) as Report[]));
       if (err) setError(err.message);
-      else { setOverview(a.data as Overview); setRows((b.data ?? []) as LessonRow[]); setLearners((c.data ?? []) as Learner[]); }
+      else { setOverview(a.data as Overview); setRows((b.data ?? []) as LessonRow[]); setLearners((c.data ?? []) as Learner[]); setUpdated(new Date()); }
     } catch { setError("Could not reach the server. Check your internet connection."); }
     setLoading(false);
   }, []);
   useEffect(() => { if (isAdmin) void load(); }, [isAdmin, load]);
+
+  const byId = useMemo(() => new Map(rows.map((r) => [r.lesson, r])), [rows]);
+  const stuck = useMemo(() => lessons
+    .map((l) => ({ l, s: byId.get(l.id)?.started ?? 0, c: byId.get(l.id)?.completed ?? 0 }))
+    .filter((x) => x.s > x.c)
+    .sort((a, b) => a.c / a.s - b.c / b.s || b.s - a.s)
+    .slice(0, 3), [byId]);
+  const groupsWithMinors = groups.filter((g) => g.minors > 0);
+
+  const shownLearners = useMemo(() => {
+    const s = q.trim().toLowerCase();
+    const list = learners.filter((l) => l.email.toLowerCase().includes(s) && (age === "all" || (age === "minor") === l.is_minor));
+    if (sort === "seen") return [...list].sort((a, b) => (b.last_seen ? Date.parse(b.last_seen) : 0) - (a.last_seen ? Date.parse(a.last_seen) : 0));
+    if (sort === "lessons") return [...list].sort((a, b) => b.completed - a.completed);
+    return list;
+  }, [learners, q, age, sort]);
+  const shownGroups = useMemo(() => {
+    const s = gq.trim().toLowerCase();
+    return groups.filter((g) => (g.name + " " + (g.leader_email ?? "")).toLowerCase().includes(s) && (!gMinors || g.minors > 0));
+  }, [groups, gq, gMinors]);
 
   if (!ready) return <Shell><p className="muted">Loading…</p></Shell>;
   if (!isAdmin && isAdminAccount) return (
@@ -47,51 +103,139 @@ export function Admin() {
       <Link to="/account" className="cta">Open Account</Link></div></Shell>);
   if (!isAdmin) return <Shell><h1>Page not found</h1></Shell>;
 
-  const byId = new Map(rows.map((r) => [r.lesson, r]));
-  const shown = learners.filter((l) => l.email.toLowerCase().includes(q.trim().toLowerCase()));
+  const count: Record<Tab, number | null> = { overview: null, lessons: lessons.length, learners: learners.length, groups: groups.length, reports: reports.length };
 
   return (
     <Shell>
       <div className="admin-head">
         <h1>Admin</h1>
+        {updated && <span className="muted small">Updated {updated.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>}
         <button className="ghost big" onClick={load} disabled={loading}>{loading ? "Loading…" : "Refresh"}</button>
       </div>
+      <div className="tabs admintabs" role="tablist" aria-label="Admin sections">
+        {TABS.map((t) => (
+          <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}>
+            {LABEL[t]}{count[t] !== null && count[t]! > 0 && <span className={`tabcount${t === "reports" ? " hot" : ""}`}>{count[t]}</span>}
+          </button>
+        ))}
+      </div>
       {error && <p role="alert" className="alert">{error}</p>}
-      {overview && (
-        <div className="tiles">
-          <div className="tile"><b>{overview.total}</b><span>Learners</span></div>
-          <div className="tile"><b>{overview.minors}</b><span>Under 18</span></div>
-          <div className="tile"><b>{overview.new_7d}</b><span>New this week</span></div>
-          <div className="tile"><b>{overview.active_7d}</b><span>Signed in this week</span></div>
-          <div className="tile"><b>{overview.lessons_completed}</b><span>Lessons completed</span></div>
-        </div>
+
+      {tab === "overview" && overview && (
+        <>
+          <div className="tiles">
+            <div className="tile"><b>{overview.total}</b><span>Learners</span></div>
+            <div className="tile"><b>{overview.minors}</b><span>Under 18</span></div>
+            <div className="tile"><b>{overview.new_7d}</b><span>New this week</span></div>
+            <div className="tile"><b>{overview.active_7d}</b><span>Signed in this week</span></div>
+            <div className="tile"><b>{overview.lessons_completed}</b><span>Lessons completed</span></div>
+          </div>
+          <h2 className="section">Needs attention</h2>
+          <ul className="attn">
+            <li className="panel"><span><b>{reports.length}</b> open {reports.length === 1 ? "report" : "reports"}</span>{reports.length > 0 && <button className="ghost" onClick={() => setTab("reports")}>Review</button>}</li>
+            <li className="panel"><span><b>{groupsWithMinors.length}</b> {groupsWithMinors.length === 1 ? "group has" : "groups have"} members under 18</span>{groupsWithMinors.length > 0 && <button className="ghost" onClick={() => { setGMinors(true); setTab("groups"); }}>Review</button>}</li>
+            <li className="panel">
+              <span>{stuck.length === 0 ? "No lessons where learners are stuck yet" : <>Lessons where learners get stuck: {stuck.map((x) => x.l.title).join(", ")}</>}</span>
+              {stuck.length > 0 && <button className="ghost" onClick={() => { setActiveOnly(true); setTab("lessons"); }}>Review</button>}
+            </li>
+          </ul>
+        </>
       )}
 
-      <h2 className="section">Lessons</h2>
-      <p className="muted small">Started means the learner has saved code or finished it. A big gap between started and completed shows where learners get stuck.</p>
-      <div className="table-wrap">
-        <table>
-          <thead><tr><th>Lesson</th><th>Started</th><th>Completed</th><th>Completion</th></tr></thead>
-          <tbody>
-            {lessons.map((l) => {
-              const r = byId.get(l.id);
-              const started = r?.started ?? 0, completed = r?.completed ?? 0;
-              const rate = started ? Math.round((100 * completed) / started) : null;
-              return (
-                <tr key={l.id}>
-                  <td>{l.title}</td><td>{started}</td><td>{completed}</td>
-                  <td>{rate === null ? "No data yet" : <><span className="meter"><i style={{ width: `${rate}%` }} /></span>{rate}%</>}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+      {tab === "lessons" && (
+        <>
+          <p className="muted small">Started means the learner has saved code or finished it. A big gap between started and completed shows where learners get stuck.</p>
+          <div className="controls">
+            <select value={course} onChange={(e) => setCourse(e.target.value)} aria-label="Course">
+              <option value="all">All courses</option>
+              {modules.map((m) => <option key={m.id} value={m.id}>{m.title}</option>)}
+            </select>
+            <label className="radio"><input type="checkbox" checked={activeOnly} onChange={(e) => setActiveOnly(e.target.checked)} /> Only lessons with activity</label>
+          </div>
+          {modules.filter((m) => course === "all" || m.id === course).map((m) => {
+            const list = lessons.filter((l) => l.module === m.id && (!activeOnly || (byId.get(l.id)?.started ?? 0) > 0));
+            const done = list.reduce((n, l) => n + (byId.get(l.id)?.completed ?? 0), 0);
+            return (
+              <details key={m.id} className="acc" open>
+                <summary>{m.title} <span className="muted small">{pathways.find((p) => p.id === m.pathway)?.title} · {list.length} lessons · {done} completions</span></summary>
+                {list.length === 0 ? <p className="empty">No lessons with activity.</p> : (
+                  <div className="table-wrap"><table>
+                    <thead><tr><th>Lesson</th><th>Started</th><th>Completed</th><th>Stuck</th><th>Completion</th></tr></thead>
+                    <tbody>
+                      {list.map((l) => {
+                        const s = byId.get(l.id)?.started ?? 0, c = byId.get(l.id)?.completed ?? 0;
+                        const rate = s ? Math.round((100 * c) / s) : null;
+                        return (
+                          <tr key={l.id}>
+                            <td>{l.title}</td><td>{s}</td><td>{c}</td><td className={s - c > 0 ? "stuck" : ""}>{s - c}</td>
+                            <td>{rate === null ? "No data yet" : <><span className="meter"><i style={{ width: `${rate}%` }} /></span>{rate}%</>}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table></div>
+                )}
+              </details>
+            );
+          })}
+        </>
+      )}
 
-      <h2 className="section">Reports</h2>
-      {reports.length === 0 ? <p className="empty">No open reports.</p> : (
-        <div className="table-wrap">
-          <table>
+      {tab === "learners" && (
+        <>
+          <div className="controls">
+            <input className="search" type="search" placeholder="Search by email" aria-label="Search learners by email" value={q} onChange={(e) => setQ(e.target.value)} />
+            <select value={age} onChange={(e) => setAge(e.target.value as typeof age)} aria-label="Age group">
+              <option value="all">All ages</option><option value="adult">Adults</option><option value="minor">Under 18</option>
+            </select>
+            <select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} aria-label="Sort by">
+              <option value="joined">Newest first</option><option value="seen">Last signed in</option><option value="lessons">Most lessons done</option>
+            </select>
+          </div>
+          <div className="table-wrap"><table>
+            <thead><tr><th>Email</th><th>Joined</th><th>Last signed in</th><th>Age group</th><th>Lessons done</th><th>Parent or guardian</th></tr></thead>
+            <tbody>
+              {shownLearners.slice(lpage * PAGE, (lpage + 1) * PAGE).map((l) => (
+                <tr key={l.email}>
+                  <td>{l.email}</td><td>{day(l.joined)}</td><td>{day(l.last_seen)}</td>
+                  <td>{l.is_minor ? "Under 18" : "Adult"}</td><td>{l.completed}</td>
+                  <td>{l.is_minor ? `${l.guardian_name ?? ""} · ${l.guardian_email ?? ""}` : ""}</td>
+                </tr>
+              ))}
+              {shownLearners.length === 0 && <tr><td colSpan={6} className="muted">No learners match.</td></tr>}
+            </tbody>
+          </table></div>
+          <Pager page={lpage} total={shownLearners.length} onPage={setLpage} />
+          <p className="muted small">This page contains personal information, so only share your screen or exports with people who need it. The list shows up to 500 of the newest learners.</p>
+        </>
+      )}
+
+      {tab === "groups" && (
+        <>
+          <div className="controls">
+            <input className="search" type="search" placeholder="Search by group or leader" aria-label="Search groups" value={gq} onChange={(e) => setGq(e.target.value)} />
+            <label className="radio"><input type="checkbox" checked={gMinors} onChange={(e) => setGMinors(e.target.checked)} /> Only groups with members under 18</label>
+          </div>
+          {shownGroups.length === 0 ? <p className="empty">No groups to show.</p> : (
+            <div className="table-wrap"><table>
+              <thead><tr><th>Group</th><th>Leader</th><th>Members</th><th>Under 18</th><th>Created</th><th></th></tr></thead>
+              <tbody>
+                {shownGroups.slice(gpage * PAGE, (gpage + 1) * PAGE).map((g) => (
+                  <tr key={g.id}>
+                    <td>{g.name}{g.closed && <span className="muted small"> (closed)</span>}</td><td>{g.leader_email}</td><td>{g.members}</td><td>{g.minors}</td><td>{day(g.created_at)}</td>
+                    <td>{!g.closed && <button className="ghost" onClick={async () => { if (confirm("Close this group to new members?")) { await supabase.rpc("admin_close_group", { p_group: g.id }); void load(); } }}>Close joining</button>}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table></div>
+          )}
+          <Pager page={gpage} total={shownGroups.length} onPage={setGpage} />
+        </>
+      )}
+
+      {tab === "reports" && (
+        reports.length === 0 ? <p className="empty">No open reports.</p> : (
+          <div className="table-wrap"><table>
             <thead><tr><th>Reported member</th><th>Reason</th><th>Reported by</th><th>Date</th><th></th></tr></thead>
             <tbody>
               {reports.map((r) => (
@@ -106,45 +250,9 @@ export function Admin() {
                 </tr>
               ))}
             </tbody>
-          </table>
-        </div>
+          </table></div>
+        )
       )}
-
-      <h2 className="section">Groups</h2>
-      {groups.length === 0 ? <p className="empty">No groups yet.</p> : (
-        <div className="table-wrap">
-          <table>
-            <thead><tr><th>Group</th><th>Leader</th><th>Members</th><th>Under 18</th><th>Created</th><th></th></tr></thead>
-            <tbody>
-              {groups.map((g) => (
-                <tr key={g.id}>
-                  <td>{g.name}{g.closed && <span className="muted small"> (closed)</span>}</td><td>{g.leader_email}</td><td>{g.members}</td><td>{g.minors}</td><td>{day(g.created_at)}</td>
-                  <td>{!g.closed && <button className="ghost" onClick={async () => { if (confirm("Close this group to new members?")) { await supabase.rpc("admin_close_group", { p_group: g.id }); void load(); } }}>Close joining</button>}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      <h2 className="section">Learners</h2>
-      <input className="search" type="search" placeholder="Search by email" aria-label="Search learners by email" value={q} onChange={(e) => setQ(e.target.value)} />
-      <div className="table-wrap">
-        <table>
-          <thead><tr><th>Email</th><th>Joined</th><th>Last signed in</th><th>Age group</th><th>Lessons done</th><th>Parent or guardian</th></tr></thead>
-          <tbody>
-            {shown.slice(0, 100).map((l) => (
-              <tr key={l.email}>
-                <td>{l.email}</td><td>{day(l.joined)}</td><td>{day(l.last_seen)}</td>
-                <td>{l.is_minor ? "Under 18" : "Adult"}</td><td>{l.completed}</td>
-                <td>{l.is_minor ? `${l.guardian_name ?? ""} · ${l.guardian_email ?? ""}` : ""}</td>
-              </tr>
-            ))}
-            {shown.length === 0 && <tr><td colSpan={6} className="muted">No learners to show.</td></tr>}
-          </tbody>
-        </table>
-      </div>
-      <p className="muted small">Showing up to 100 of {shown.length}. This page contains personal information, so only share your screen or exports with people who need it.</p>
     </Shell>
   );
 }
