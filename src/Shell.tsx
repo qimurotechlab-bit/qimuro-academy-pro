@@ -37,7 +37,7 @@ function Item({ to, icon, end, badge, children }: { to: string; icon: keyof type
 }
 
 export function Shell({ children }: { children: ReactNode }) {
-  const { user, isAdmin } = useAuth();
+  const { user, isAdmin, isAdminAccount } = useAuth();
   const online = useOnline();
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
@@ -78,7 +78,7 @@ export function Shell({ children }: { children: ReactNode }) {
             <Item to="/account" icon="account">Account</Item>
             <Item to="/settings" icon="settings">Settings</Item>
           </div>
-          {isAdmin && (
+          {(isAdmin || isAdminAccount) && (
             <div className="navgroup" role="group" aria-labelledby="g-admin">
               <p className="navlabel" id="g-admin">Administration</p>
               <Item to="/admin" icon="admin">Admin</Item>

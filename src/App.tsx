@@ -12,6 +12,7 @@ import { Collaboration } from "./Collaboration";
 import { Notifications } from "./Notifications";
 import { Settings } from "./Settings";
 import { PublishedView, SharePanel } from "./Published";
+import { TwoStep } from "./TwoStep";
 import { useAuth } from "./auth";
 import { supabase } from "./supabase";
 import { deleteAccount, requestSync, signOutSafely } from "./sync";
@@ -213,6 +214,8 @@ function Account() {
         return setMsg(res.error.message);
       }
       if (mode === "up" && !res.data.session) return setSent(email);
+      const aal = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+      if (aal.data?.nextLevel === "aal2" && aal.data.currentLevel !== "aal2") return; // stay here: the code step appears
       navigate("/");
     } catch {
       setMsg(offline);
@@ -244,6 +247,8 @@ function Account() {
         <p>Signed in as <b>{user.email}</b>.</p>
         <p className="muted">Signing out removes your projects and lesson progress from this device. They stay safe in your account and return when you sign in again.</p>
         <button onClick={() => signOutSafely().then(() => navigate("/"))}>Sign out</button>
+        <hr className="rule" />
+        <TwoStep />
         <hr className="rule" />
         <h3>Delete my account</h3>
         <p className="muted small">This permanently deletes your account, projects and lesson progress. It cannot be undone.</p>

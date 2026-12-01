@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { Shell } from "./Shell";
 import { useAuth } from "./auth";
 import { supabase } from "./supabase";
@@ -13,7 +14,7 @@ type Learner = { email: string; joined: string; last_seen: string | null; is_min
 const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString() : "Never");
 
 export function Admin() {
-  const { isAdmin, ready } = useAuth();
+  const { isAdmin, isAdminAccount, ready } = useAuth();
   const [overview, setOverview] = useState<Overview | null>(null);
   const [rows, setRows] = useState<LessonRow[]>([]);
   const [learners, setLearners] = useState<Learner[]>([]);
@@ -40,6 +41,10 @@ export function Admin() {
   useEffect(() => { if (isAdmin) void load(); }, [isAdmin, load]);
 
   if (!ready) return <Shell><p className="muted">Loading…</p></Shell>;
+  if (!isAdmin && isAdminAccount) return (
+    <Shell><div className="panel account"><h2>Two-step verification needed</h2>
+      <p>The Admin pages hold personal information, so they open only after two-step verification. Set it up, or enter your code, on the Account page.</p>
+      <Link to="/account" className="cta">Open Account</Link></div></Shell>);
   if (!isAdmin) return <Shell><h1>Page not found</h1></Shell>;
 
   const byId = new Map(rows.map((r) => [r.lesson, r]));
