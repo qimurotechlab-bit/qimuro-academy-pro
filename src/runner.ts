@@ -24,8 +24,17 @@ onmessage = async (e) => {
 
 export const PY_BASE = "https://cdn.jsdelivr.net/pyodide/v0.27.2/full/";
 
-const pyWorker = `
+export const pyWorker = `
 importScripts("${PY_BASE}pyodide.js");
+// Show learners only their own lines of a Python error, not Pyodide's internal frames.
+const friendly = (t) => {
+  let skip = false;
+  return t.split("\\n").map((line) => {
+    if (/^\\s+File "/.test(line)) { skip = line.includes("/_pyodide/"); return skip ? null : line.replace('"<exec>"', '"your code"'); }
+    if (/^\\S/.test(line)) { skip = false; return line; }
+    return skip ? null : line;
+  }).filter((l) => l !== null).join("\\n");
+};
 let py;
 const pending = new Map();
 let seq = 0;
@@ -45,7 +54,7 @@ onmessage = async (e) => {
   }
   await ready;
   try { await py.runPythonAsync(e.data); }
-  catch (x) { postMessage({ kind: "err", text: String((x && x.message) || x) }); }
+  catch (x) { postMessage({ kind: "err", text: friendly(String((x && x.message) || x)) }); }
   postMessage({ kind: "done" });
 };`;
 
