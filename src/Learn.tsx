@@ -7,7 +7,7 @@ import { db } from "./db";
 import { useAuth } from "./auth";
 import { requestSync } from "./sync";
 import { lessons, modules, pathways, type Lesson, type PathwayId } from "./lessons";
-import { checkJavaScript, checkPython, run, PASS_MARK, type Out } from "./runner";
+import { checkJavaScript, checkPython, checkPythonAsync, run, PASS_MARK, type Out } from "./runner";
 
 function PathwayIcon({ id }: { id: PathwayId }) {
   const paths: Record<PathwayId, ReactNode> = {
@@ -93,11 +93,6 @@ export function PathwayPage() {
           </section>
         );
       })}
-      {pathway.id === "ai-engineering" && (
-        <ol className="lessons">
-          <li className="soon"><span className="num">+</span><span className="lbody"><b>AI as a service</b><span className="muted">Use AI models in your programs. Coming soon.</span></span></li>
-        </ol>
-      )}
       <p className="muted small">Lesson progress is saved on this device, and in your account when you are signed in.</p>
     </Shell>
   );
@@ -151,7 +146,8 @@ function LessonView({ lesson, next, index }: { lesson: Lesson; next?: Lesson; in
       if (kind !== "check") return;
       if (ok) { setPassed(true); setResult("pass"); void save({ passed: true }); } else setResult("fail");
     };
-    stopRef.current = kind === "run" ? run(lang, src, onOut, onDone) : (lang === "python" ? checkPython : checkJavaScript)(src, lesson.test, onOut, onDone);
+    const check = lang === "python" ? (lesson.async ? checkPythonAsync : checkPython) : checkJavaScript;
+    stopRef.current = kind === "run" ? run(lang, src, onOut, onDone, { lesson: lesson.id }) : check(src, lesson.test, onOut, onDone);
   }
 
   function stop() { stopRef.current?.(); setResult(null); }

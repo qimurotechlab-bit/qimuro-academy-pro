@@ -7,16 +7,17 @@ export const pathways: { id: PathwayId; title: string; blurb: string }[] = [
   { id: "systems-architecture", title: "Systems Architecture", blurb: "Design reliable, portable and distributed technology systems." },
 ];
 
-export type ModuleId = "foundations" | "javascript" | "automation";
+export type ModuleId = "foundations" | "javascript" | "automation" | "ai-service";
 
 export const modules: { id: ModuleId; pathway: PathwayId; title: string; blurb: string }[] = [
   { id: "foundations", pathway: "software-engineering", title: "Python foundations", blurb: "Variables, functions, decisions and loops: the building blocks of every program." },
   { id: "javascript", pathway: "software-engineering", title: "JavaScript foundations", blurb: "The same building blocks in the language of the web." },
   { id: "automation", pathway: "ai-engineering", title: "Automation with Python", blurb: "Clean, summarize and report on data the way real automations do." },
+  { id: "ai-service", pathway: "ai-engineering", title: "AI as a service", blurb: "Call an AI service from your code, write clear prompts, read replies safely and handle failures." },
 ];
 
 export type Lesson = {
-  id: string; module: ModuleId; language?: "python" | "javascript" /* defaults to python */; title: string; summary: string;
+  id: string; module: ModuleId; language?: "python" | "javascript" /* defaults to python */; async?: boolean /* test uses await */; title: string; summary: string;
   body: string[]; example: string; task: string; hint: string;
   starter: string; test: string; // test is Python; it sees `ns` (your code's variables), `output` (what it printed) and check(cond, message)
 };
@@ -301,5 +302,119 @@ if (typeof average === "function") {
     check(average(c[0]) === c[1], "average(" + JSON.stringify(c[0]) + ") should return " + c[1]);
   });
 }`,
+  },
+  {
+    id: "ai-first-call", module: "ai-service", async: true, title: "Your first AI call", summary: "Send a prompt to an AI service and use its reply.",
+    body: [
+      "An AI service is a model run by another company. Your code sends it a prompt, which is plain text, and it sends back a reply. You use the AI without running it yourself, which is why it is called a service.",
+      "In these lessons, ask_ai(prompt) sends your prompt to a real AI model and returns its reply as text. The call takes time, so you use await, and a function that uses await must be written with async def.",
+      "Press Run to try the real AI. It needs internet and counts toward your daily limit. Press Check my answer to test your code with a pretend AI, so your answer is checked instantly and uses none of your limit.",
+    ],
+    example: 'reply = await ask_ai("In one sentence, what is a variable?")\nprint(reply)\n\nasync def shout(text):\n    reply = await ask_ai("Say hello to " + text)\n    return reply.upper()',
+    task: "Write an async function summarize(text) that asks the AI for a one-sentence summary of text and returns the reply with extra spaces removed. Your prompt must include the text itself, and you should call ask_ai once.",
+    hint: 'Build a prompt such as "Summarize this in one sentence: " + text, then reply = await ask_ai(prompt) and return reply.strip().',
+    starter: "async def summarize(text):\n    # your code here\n    pass\n",
+    test: `import inspect
+f = ns.get("summarize")
+check(callable(f), "Define an async function called summarize.")
+if callable(f):
+    check(inspect.iscoroutinefunction(f), "Write it with async def, because it uses await.")
+if callable(f) and inspect.iscoroutinefunction(f):
+    calls = []
+    async def fake(prompt):
+        calls.append(prompt)
+        return "   Maize prices rose in March.   "
+    ns["ask_ai"] = fake
+    text = "Maize prices rose sharply in March because of a poor harvest."
+    got = await f(text)
+    check(got == "Maize prices rose in March.", "summarize should return the AI's reply with extra spaces removed")
+    check(len(calls) == 1, "Call ask_ai exactly once")
+    check(any(text in c for c in calls), "Your prompt must include the text to summarize")`,
+  },
+  {
+    id: "ai-prompts", module: "ai-service", title: "Writing a clear prompt", summary: "Give the AI a clear task, the text, and a limit.",
+    body: [
+      "The quality of the reply depends on the prompt. A good prompt states the task first, then gives the text to work on, then sets limits such as the length.",
+      "Vague prompts get vague answers. \"Translate to Swahili\" followed by the text, and \"Answer in at most 20 words\", leaves the AI little room to guess.",
+      "Building prompts in a function means you can reuse them with different texts, and test them.",
+    ],
+    example: 'def build_prompt(task, text):\n    return task + "\\n\\nText:\\n" + text\n\nprint(build_prompt("List the main idea", "Rain came late this year."))',
+    task: "Write a function build_prompt(task, text, max_words) that returns a prompt string. It must put the task first, then the text, and tell the AI to answer in at most max_words words (for example: Answer in at most 20 words.).",
+    hint: 'Join three parts with new lines: the task, "Text: " + text, and "Answer in at most " + str(max_words) + " words."',
+    starter: "def build_prompt(task, text, max_words):\n    # your code here\n    pass\n",
+    test: `f = ns.get("build_prompt")
+check(callable(f), "Define a function called build_prompt.")
+if callable(f):
+    p = f("Translate to Swahili", "Good morning", 20)
+    check(isinstance(p, str), "build_prompt should return a string")
+    if isinstance(p, str):
+        check("Translate to Swahili" in p, "The prompt must include the task")
+        check("Good morning" in p, "The prompt must include the text")
+        check("20" in p and "word" in p.lower(), "Tell the AI the maximum length, for example: Answer in at most 20 words.")
+        if "Translate to Swahili" in p and "Good morning" in p:
+            check(p.index("Translate to Swahili") < p.index("Good morning"), "Put the task before the text")`,
+  },
+  {
+    id: "ai-parse", module: "ai-service", title: "Reading structured replies", summary: "Pull JSON out of an AI reply, even when it is wrapped in extra text.",
+    body: [
+      "When your program needs the AI's answer as data, you ask for JSON. The reply is still text, and models sometimes add words around the JSON or wrap it in a code block.",
+      "Your code should find the JSON, convert it with json.loads, and never crash if the reply is not valid. That means catching the error and returning None.",
+      "The text.find(\"{\") and text.rfind(\"}\") methods give the positions of the first opening brace and the last closing brace.",
+    ],
+    example: 'import json\n\ntext = \'Sure! {"mood": "happy"} Hope that helps.\'\nstart = text.find("{")\nend = text.rfind("}")\nprint(json.loads(text[start:end + 1]))   # {\'mood\': \'happy\'}',
+    task: "Write a function parse_reply(reply) that finds the JSON object inside an AI reply and returns it as a dictionary. If there is no JSON object, or it is not valid JSON, return None.",
+    hint: "Find the first { and the last }. If either is missing, return None. Then try json.loads on the text between them inside try and except ValueError.",
+    starter: "import json\n\ndef parse_reply(reply):\n    # your code here\n    pass\n",
+    test: `f = ns.get("parse_reply")
+check(callable(f), "Define a function called parse_reply.")
+if callable(f):
+    fence = chr(96) * 3
+    wrapped = "Sure! Here you go:" + chr(10) + fence + "json" + chr(10) + '{"sentiment": "negative", "score": 2}' + chr(10) + fence
+    check(f('{"sentiment": "positive"}') == {"sentiment": "positive"}, "A plain JSON reply should become a dictionary")
+    check(f(wrapped) == {"sentiment": "negative", "score": 2}, "It should find JSON inside extra text and code blocks")
+    check(f("I cannot help with that.") is None, "A reply with no JSON should return None")
+    check(f('{"broken": ') is None, "Invalid JSON should return None, not crash")`,
+  },
+  {
+    id: "ai-retry", module: "ai-service", async: true, title: "When the service fails", summary: "Retry a failed call, then fall back politely.",
+    body: [
+      "Services fail: the network drops, the service is busy, or you reach a limit. Real programs expect this and handle it.",
+      "A common pattern is to try again a few times, then give a friendly fallback message instead of crashing. In Python, try and except catch the error so the loop can continue.",
+      "To test code that depends on a service, tests replace ask_ai with a pretend one that fails on purpose. Your Check button does exactly that.",
+    ],
+    example: 'async def ask_twice(prompt):\n    for attempt in range(2):\n        try:\n            return await ask_ai(prompt)\n        except Exception:\n            print("Attempt", attempt + 1, "failed")\n    return "Sorry, try again later."',
+    task: 'Write an async function safe_ask(prompt, tries=3) that calls ask_ai(prompt). If the call raises an error, try again, up to tries attempts in total. Return the first successful reply. If every attempt fails, return exactly: The AI is not available right now.',
+    hint: "Loop tries times. Inside, try: return await ask_ai(prompt), and except Exception: continue the loop. After the loop, return the fallback message.",
+    starter: "async def safe_ask(prompt, tries=3):\n    # your code here\n    pass\n",
+    test: `import inspect
+f = ns.get("safe_ask")
+check(callable(f), "Define an async function called safe_ask.")
+if callable(f):
+    check(inspect.iscoroutinefunction(f), "Write it with async def, because it uses await.")
+if callable(f) and inspect.iscoroutinefunction(f):
+    state = {"n": 0}
+    async def flaky(prompt):
+        state["n"] += 1
+        if state["n"] < 3:
+            raise RuntimeError("busy")
+        return "hello"
+    ns["ask_ai"] = flaky
+    got = await f("hi")
+    check(got == "hello", "After two failures and a success, return the reply: hello")
+    check(state["n"] == 3, "It should have tried 3 times in total")
+    state["n"] = 0
+    async def down(prompt):
+        state["n"] += 1
+        raise RuntimeError("down")
+    ns["ask_ai"] = down
+    got = await f("hi", 2)
+    check(got == "The AI is not available right now.", "When every attempt fails, return exactly: The AI is not available right now.")
+    check(state["n"] == 2, "With tries=2 it should try exactly 2 times")
+    state["n"] = 0
+    async def fine(prompt):
+        state["n"] += 1
+        return "ok"
+    ns["ask_ai"] = fine
+    check(await f("hi") == "ok" and state["n"] == 1, "If the first call works, do not call again")`,
   },
 ];

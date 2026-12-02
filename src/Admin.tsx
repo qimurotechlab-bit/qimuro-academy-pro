@@ -9,11 +9,12 @@ type Overview = { total: number; minors: number; new_7d: number; active_7d: numb
 type LessonRow = { lesson: string; started: number; completed: number };
 type Report = { id: string; created_at: string; reported: string; reported_name: string; reported_email: string | null; reporter_email: string | null; reason: string };
 type AdminGroup = { id: string; name: string; leader_email: string | null; members: number; minors: number; closed: boolean; created_at: string };
+type AiInfo = { enabled: boolean; daily_limit: number; calls_today: number; calls_7d: number; users_7d: number };
 type Learner = { email: string; joined: string; last_seen: string | null; is_minor: boolean; guardian_name: string | null; guardian_email: string | null; completed: number };
 
-const TABS = ["overview", "lessons", "learners", "groups", "reports"] as const;
+const TABS = ["overview", "lessons", "learners", "groups", "reports", "ai"] as const;
 type Tab = (typeof TABS)[number];
-const LABEL: Record<Tab, string> = { overview: "Overview", lessons: "Lessons", learners: "Learners", groups: "Groups", reports: "Reports" };
+const LABEL: Record<Tab, string> = { overview: "Overview", lessons: "Lessons", learners: "Learners", groups: "Groups", reports: "Reports", ai: "AI" };
 const PAGE = 20;
 const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString() : "Never");
 
@@ -45,6 +46,9 @@ export function Admin() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [updated, setUpdated] = useState<Date | null>(null);
+  const [ai, setAi] = useState<AiInfo | null>(null);
+  const [aiLimit, setAiLimit] = useState(20);
+  const [aiMsg, setAiMsg] = useState("");
 
   // filters
   const [course, setCourse] = useState("all");
@@ -62,6 +66,8 @@ export function Admin() {
   const load = useCallback(async () => {
     setLoading(true); setError("");
     try {
+      const aiRes = await supabase.rpc("admin_ai");
+      if (!aiRes.error && aiRes.data) { setAi(aiRes.data as AiInfo); setAiLimit((aiRes.data as AiInfo).daily_limit); }
       const [a, b, c, g, r] = await Promise.all([
         supabase.rpc("admin_overview"), supabase.rpc("admin_lessons"), supabase.rpc("admin_learners"),
         supabase.rpc("admin_groups"), supabase.rpc("admin_reports"),
@@ -103,7 +109,7 @@ export function Admin() {
       <Link to="/account" className="cta">Open Account</Link></div></Shell>);
   if (!isAdmin) return <Shell><h1>Page not found</h1></Shell>;
 
-  const count: Record<Tab, number | null> = { overview: null, lessons: lessons.length, learners: learners.length, groups: groups.length, reports: reports.length };
+  const count: Record<Tab, number | null> = { overview: null, lessons: lessons.length, learners: learners.length, groups: groups.length, reports: reports.length, ai: null };
 
   return (
     <Shell>
@@ -230,6 +236,36 @@ export function Admin() {
             </table></div>
           )}
           <Pager page={gpage} total={shownGroups.length} onPage={setGpage} />
+        </>
+      )}
+
+      {tab === "ai" && (
+        <>
+          {!ai ? <p className="empty">The AI controls are not set up yet. Run supabase-ai-setup.sql in Supabase, then press Refresh.</p> : (
+            <>
+              <div className="tiles">
+                <div className="tile"><b>{ai.enabled ? "On" : "Off"}</b><span>AI in lessons</span></div>
+                <div className="tile"><b>{ai.calls_today}</b><span>Requests today</span></div>
+                <div className="tile"><b>{ai.calls_7d}</b><span>Requests, last 7 days</span></div>
+                <div className="tile"><b>{ai.users_7d}</b><span>Learners, last 7 days</span></div>
+              </div>
+              <h2 className="section">Settings</h2>
+              <div className="panel">
+                <div className="controls">
+                  <label className="radio"><input type="checkbox" checked={ai.enabled} onChange={(e) => setAi({ ...ai, enabled: e.target.checked })} /> Allow learners to use the AI in AI lessons</label>
+                </div>
+                <div className="field" style={{ maxWidth: 260 }}>
+                  <label htmlFor="ailimit">Requests per learner per day</label>
+                  <input id="ailimit" type="number" min={1} max={500} value={aiLimit} onChange={(e) => setAiLimit(Number(e.target.value))} />
+                </div>
+                <div className="row" style={{ marginTop: 14 }}>
+                  <button onClick={async () => { setAiMsg(""); const r = await supabase.rpc("admin_set_ai", { p_enabled: ai.enabled, p_daily_limit: aiLimit }); setAiMsg(r.error ? "Could not save. Try again." : "Saved."); void load(); }}>Save settings</button>
+                  {aiMsg && <span role="status" className="muted small">{aiMsg}</span>}
+                </div>
+              </div>
+              <p className="muted small">The AI key and model are kept as secrets in Supabase (Edge Functions, Secrets), never here. Prompts and replies are not stored; only the number of requests per learner per day. Set a spending limit with your AI provider as well.</p>
+            </>
+          )}
         </>
       )}
 
