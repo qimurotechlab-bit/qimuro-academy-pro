@@ -259,7 +259,7 @@ export function Admin() {
                   <input id="ailimit" type="number" min={1} max={500} value={aiLimit} onChange={(e) => setAiLimit(Number(e.target.value))} />
                 </div>
                 <div className="row" style={{ marginTop: 14 }}>
-                  <button onClick={async () => { setAiMsg(""); const r = await supabase.rpc("admin_set_ai", { p_enabled: ai.enabled, p_daily_limit: aiLimit }); setAiMsg(r.error ? "Could not save. Try again." : "Saved."); void load(); }}>Save settings</button>
+                  <button onClick={async () => { setAiMsg(""); const r = await supabase.rpc("admin_set_ai", { p_enabled: ai.enabled, p_daily_limit: aiLimit }); if (r.error) { setAiMsg("Could not save: " + r.error.message); return; } setAiMsg("Saved."); void load(); }}>Save settings</button>
                   {aiMsg && <span role="status" className="muted small">{aiMsg}</span>}
                 </div>
               </div>
