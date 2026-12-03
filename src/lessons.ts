@@ -308,12 +308,12 @@ if (typeof average === "function") {
     body: [
       "An AI service is a model run by another company. Your code sends it a prompt, which is plain text, and it sends back a reply. You use the AI without running it yourself, which is why it is called a service.",
       "In these lessons, ask_ai(prompt) sends your prompt to a real AI model and returns its reply as text. The call takes time, so you use await, and a function that uses await must be written with async def.",
-      "To try the real AI, remove the # at the start of the print line in the editor and press Run. It needs internet and counts toward your daily limit. Press Check my answer to test your code with a pretend AI, so your answer is checked instantly and uses none of your limit.",
+      "Press Run to run your code with the real AI. The last line of the starter code calls your function, so once you have written it, Run shows the AI's answer. Run needs internet and counts toward your daily limit. Press Check my answer to test your code with a pretend AI instead, so it is checked instantly and uses none of your limit.",
     ],
     example: 'reply = await ask_ai("In one sentence, what is a variable?")\nprint(reply)\n\nasync def shout(text):\n    reply = await ask_ai("Say hello to " + text)\n    return reply.upper()',
     task: "Write an async function summarize(text) that asks the AI for a one-sentence summary of text and returns the reply with extra spaces removed. Your prompt must include the text itself, and you should call ask_ai once.",
     hint: 'Build a prompt such as "Summarize this in one sentence: " + text, then reply = await ask_ai(prompt) and return reply.strip().',
-    starter: "# Try the real AI first: remove the # at the start of the next line, then press Run.\n# print(await ask_ai(\"In one sentence, what is a variable?\"))\n\nasync def summarize(text):\n    # your code here\n    pass\n",
+    starter: "async def summarize(text):\n    # your code here\n    pass\n\n# Press Run to try your function with the real AI:\nprint(await summarize(\"Maize prices rose sharply in March because of a poor harvest.\"))\n",
     test: `import inspect
 f = ns.get("summarize")
 check(callable(f), "Define an async function called summarize.")
