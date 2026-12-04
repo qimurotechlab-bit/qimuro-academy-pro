@@ -9,7 +9,7 @@ type Overview = { total: number; minors: number; new_7d: number; active_7d: numb
 type LessonRow = { lesson: string; started: number; completed: number };
 type Report = { id: string; created_at: string; reported: string; reported_name: string; reported_email: string | null; reporter_email: string | null; reason: string };
 type AdminGroup = { id: string; name: string; leader_email: string | null; members: number; minors: number; closed: boolean; created_at: string };
-type AiInfo = { enabled: boolean; daily_limit: number; calls_today: number; calls_7d: number; users_7d: number };
+type AiInfo = { enabled: boolean; daily_limit: number; calls_today: number; calls_7d: number; users_7d: number; last_error?: string | null; last_error_at?: string | null };
 type Learner = { email: string; joined: string; last_seen: string | null; is_minor: boolean; guardian_name: string | null; guardian_email: string | null; completed: number };
 
 const TABS = ["overview", "lessons", "learners", "groups", "reports", "ai"] as const;
@@ -263,6 +263,10 @@ export function Admin() {
                   {aiMsg && <span role="status" className="muted small">{aiMsg}</span>}
                 </div>
               </div>
+              <h2 className="section">Last error</h2>
+              {ai.last_error
+                ? <p className="alert" style={{ marginTop: 0 }}>{ai.last_error}<br /><span className="muted small">{ai.last_error_at ? new Date(ai.last_error_at).toLocaleString() : ""}</span></p>
+                : <p className="empty">No errors recorded.</p>}
               <p className="muted small">The AI key and model are kept as secrets in Supabase (Edge Functions, Secrets), never here. Prompts and replies are not stored; only the number of requests per learner per day. Set a spending limit with your AI provider as well.</p>
             </>
           )}

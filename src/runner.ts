@@ -30,7 +30,7 @@ importScripts("${PY_BASE}pyodide.js");
 const friendly = (t) => {
   let skip = false;
   return t.split("\\n").map((line) => {
-    if (/^\\s+File "/.test(line)) { skip = line.includes("/_pyodide/"); return skip ? null : line.replace('"<exec>"', '"your code"'); }
+    if (/^\\s+File "/.test(line)) { skip = line.includes("/_pyodide/") || /, in ask_ai\\s*$/.test(line); return skip ? null : line.replace('"<exec>"', '"your code"'); }
     if (/^\\S/.test(line)) { skip = false; return line; }
     return skip ? null : line;
   }).filter((l) => l !== null).join("\\n");
@@ -44,7 +44,7 @@ const ready = loadPyodide().then((p) => {
   p.setStdout({ batched: (t) => postMessage({ kind: "out", text: t }) });
   p.setStderr({ batched: (t) => postMessage({ kind: "err", text: t }) });
   p.globals.set("__ai_bridge", aiBridge);
-  p.runPython("async def ask_ai(prompt):\\n    return str(await __ai_bridge(str(prompt)))");
+  p.runPython("class AIError(Exception):\\n    pass\\n\\nasync def ask_ai(prompt):\\n    try:\\n        return str(await __ai_bridge(str(prompt)))\\n    except Exception as e:\\n        raise AIError(str(e).replace('Error: ', '', 1)) from None");
 });
 onmessage = async (e) => {
   if (e.data && e.data.kind === "aiResult") {
