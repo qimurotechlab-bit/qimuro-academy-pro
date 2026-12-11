@@ -7,6 +7,8 @@ import { Editor } from "./Editor";
 import { Shell } from "./Shell";
 import { LessonPage, PathwayCards, PathwayPage, Pathways } from "./Learn";
 import { lessons } from "./lessons";
+import { resources } from "./resourceList";
+import { getIsMinor, listGroups, listLinks } from "./community";
 import { Resources } from "./Resources";
 import { Collaboration } from "./Collaboration";
 import { Notifications } from "./Notifications";
@@ -50,6 +52,28 @@ function Dashboard() {
   const progress = useLiveQuery(() => db.progress.toArray(), []);
   const done = new Set((progress ?? []).filter((p) => p.passed).map((p) => p.lessonId));
   const next = lessons.find((l) => !done.has(l.id));
+  const doneCount = lessons.filter((l) => done.has(l.id)).length;
+  const myProjects = useLiveQuery(() => db.projects.filter((p) => !p.deletedAt && p.userId === uid).count(), [uid]);
+  const [savedRes, setSavedRes] = useState(0);
+  const [groupCount, setGroupCount] = useState<number | null>(null);
+  const [connCount, setConnCount] = useState<number | null>(null);
+  useEffect(() => {
+    if (!("caches" in window)) return;
+    (async () => {
+      let n = 0;
+      for (const r of resources) if (await caches.match(r.file, { ignoreVary: true })) n++;
+      setSavedRes(n);
+    })();
+  }, []);
+  useEffect(() => {
+    if (!uid) { setGroupCount(null); setConnCount(null); return; }
+    (async () => {
+      try {
+        setGroupCount((await listGroups()).length);
+        if (!(await getIsMinor())) setConnCount((await listLinks()).filter((c) => c.status === "accepted").length);
+      } catch { /* offline: those tiles stay hidden */ }
+    })();
+  }, [uid]);
 
   return (
     <Shell>
@@ -63,6 +87,15 @@ function Dashboard() {
       {ready && (user
         ? <p className="status ok">{pending ? `${pending} change${pending === 1 ? "" : "s"} waiting to sync` : "Everything is saved to your account"}</p>
         : <p className="status warn">Your work is saved on this device only. <Link to="/account">Sign in</Link> to keep it safe online.</p>)}
+      <h2 className="section">Your progress</h2>
+      <div className="tiles">
+        <div className="tile"><b>{doneCount}</b><span>of {lessons.length} lessons complete</span></div>
+        <div className="tile"><b>{myProjects ?? 0}</b><span>{myProjects === 1 ? "project" : "projects"}</span></div>
+        <div className="tile"><b>{savedRes}</b><span>of {resources.length} resources saved offline</span></div>
+        {groupCount !== null && <div className="tile"><b>{groupCount}</b><span>{groupCount === 1 ? "group" : "groups"}</span></div>}
+        {connCount !== null && <div className="tile"><b>{connCount}</b><span>{connCount === 1 ? "connection" : "connections"}</span></div>}
+      </div>
+      <div className="progressbar" role="progressbar" aria-label="Lessons completed" aria-valuemin={0} aria-valuemax={lessons.length} aria-valuenow={doneCount}><i style={{ width: `${Math.round((100 * doneCount) / lessons.length)}%` }} /></div>
       <h2 className="section">Engineering pathways</h2>
       <PathwayCards />
       <h2 className="section">Recent projects</h2>

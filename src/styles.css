@@ -284,3 +284,6 @@ a.cta { font-size:14px; font-weight:600; }
 details.acc { margin:0 0 16px; }
 details.acc > summary { cursor:pointer; padding:10px 2px; display:flex; gap:12px; align-items:baseline; flex-wrap:wrap; font-size:17px; font-weight:600; }
 .stuck { color:#9a6300; font-weight:600; }
+
+.progressbar { height:10px; margin:14px 0 4px; border-radius:999px; background:#e4ece8; overflow:hidden; }
+.progressbar i { display:block; height:100%; background:var(--leaf); }
